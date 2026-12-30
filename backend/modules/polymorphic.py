@@ -2,12 +2,14 @@
 
 import base64
 import hashlib
+import hmac
 import json
 import random
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+from backend.config import SECRET_SALT
 from backend.models import PolymorphicMapping
 from backend.orchestrator import log_trace
 
@@ -19,8 +21,13 @@ CHAFF_FIELDS: list[tuple[str, Any]] = [
 
 
 def _obfuscate_key(key: str, poly_seed: str) -> str:
-    digest = hashlib.sha256(f"{poly_seed}:{key}".encode("utf-8")).hexdigest()[:6]
-    return f"k_{digest}_{key[:2]}"
+    """Generate an HMAC-derived polymorphic key with zero plaintext prefix leakage."""
+    digest = hmac.new(
+        f"{SECRET_SALT}:{poly_seed}".encode("utf-8"),
+        key.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:8]
+    return f"k_{digest}"
 
 
 def _encode_value(val: Any) -> Any:
@@ -34,37 +41,52 @@ def decode_value(val: Any) -> Any:
     """Decode a lightweight __enc__ value back to its original string."""
     if isinstance(val, str) and val.startswith("__enc__:"):
         raw = val[len("__enc__:") :]
-        return base64.urlsafe_b64decode(raw.encode("ascii")).decode("utf-8")
+        try:
+            return base64.urlsafe_b64decode(raw.encode("ascii")).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            return val
     return val
 
 
-def _transform_dict(data: dict[str, Any], poly_seed: str, rng: random.Random, mapping: dict[str, str]) -> dict[str, Any]:
+def _transform_value(val: Any, poly_seed: str, rng: random.Random, mapping: dict[str, str]) -> Any:
+    if isinstance(val, dict):
+        return _transform_dict(val, poly_seed, rng, mapping, inject_chaff=False)
+    if isinstance(val, list):
+        return [_transform_value(item, poly_seed, rng, mapping) for item in val]
+    return _encode_value(val)
+
+
+def _transform_dict(
+    data: dict[str, Any],
+    poly_seed: str,
+    rng: random.Random,
+    mapping: dict[str, str],
+    inject_chaff: bool = True,
+) -> dict[str, Any]:
     items: list[tuple[str, Any]] = []
     for k, v in data.items():
         new_key = _obfuscate_key(k, poly_seed)
+        # Disambiguate rare hash collisions deterministically
+        suffix = 0
+        while new_key in mapping and mapping[new_key] != k:
+            suffix += 1
+            new_key = f"{_obfuscate_key(k, poly_seed)}_{suffix}"
         mapping[new_key] = k
-        if isinstance(v, dict):
-            new_val = _transform_dict(v, poly_seed, rng, mapping)
-        elif isinstance(v, list):
-            new_val = [
-                _transform_dict(item, poly_seed, rng, mapping) if isinstance(item, dict) else _encode_value(item)
-                for item in v
-            ]
-        else:
-            new_val = _encode_value(v)
+        new_val = _transform_value(v, poly_seed, rng, mapping)
         items.append((new_key, new_val))
 
-    # Inject decoy/chaff keys
-    for chaff_k, chaff_v in CHAFF_FIELDS:
-        items.append((chaff_k, chaff_v))
+    # Inject decoy/chaff keys at top level (avoids bloating nested arrays)
+    if inject_chaff:
+        for chaff_k, chaff_v in CHAFF_FIELDS:
+            items.append((chaff_k, chaff_v))
 
     rng.shuffle(items)
     return dict(items)
 
 
-def build_decoy_payload() -> dict[str, Any]:
+def build_decoy_payload(watermark_id: str | None = None) -> dict[str, Any]:
     """Return altered signals & fake fallback data for flagged/trapped sessions."""
-    return {
+    payload: dict[str, Any] = {
         "plan": "enterprise_sandbox_decoy",
         "snippets": [
             {
@@ -78,6 +100,9 @@ def build_decoy_payload() -> dict[str, Any]:
         "limits": {"max_snippets": 1, "ai_refactor": False},
         "_notice": "rate_tier_degraded_fallback",
     }
+    if watermark_id:
+        payload["_trace_wm"] = watermark_id
+    return payload
 
 
 def transform_payload(
@@ -91,20 +116,20 @@ def transform_payload(
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Mutate JSON response per session (rename, shuffle, chaff, encode) or serve decoy."""
     if is_decoy:
-        decoy = build_decoy_payload()
+        decoy = build_decoy_payload(watermark_id=watermark_id)
         log_trace(
             db,
             session_id=session_id,
             plane="B_API",
             action="DECOY_SERVED",
             path=endpoint,
-            details={"reason": "flagged_session_decoy"},
+            details={"reason": "flagged_session_decoy", "watermark_id": watermark_id},
         )
         return decoy, {}
 
     rng = random.Random(poly_seed)
     reverse_mapping: dict[str, str] = {}
-    transformed = _transform_dict(payload, poly_seed, rng, reverse_mapping)
+    transformed = _transform_dict(payload, poly_seed, rng, reverse_mapping, inject_chaff=True)
     if watermark_id:
         transformed["_trace_wm"] = watermark_id
 
@@ -122,9 +147,21 @@ def transform_payload(
         plane="B_API",
         action="POLY_MUTATE",
         path=endpoint,
-        details={"renamed_keys": len(reverse_mapping), "chaff_injected": len(CHAFF_FIELDS)},
+        details={
+            "renamed_keys": len(reverse_mapping),
+            "chaff_injected": len(CHAFF_FIELDS),
+            "watermarked": bool(watermark_id),
+        },
     )
     return transformed, reverse_mapping
+
+
+def _decode_value_recursive(val: Any, reverse_mapping: dict[str, str]) -> Any:
+    if isinstance(val, dict):
+        return decode_payload(val, reverse_mapping)
+    if isinstance(val, list):
+        return [_decode_value_recursive(item, reverse_mapping) for item in val]
+    return decode_value(val)
 
 
 def decode_payload(transformed: dict[str, Any], reverse_mapping: dict[str, str]) -> dict[str, Any]:
@@ -135,13 +172,5 @@ def decode_payload(transformed: dict[str, Any], reverse_mapping: dict[str, str])
         if k in chaff_keys:
             continue
         orig_key = reverse_mapping.get(k, k)
-        if isinstance(v, dict):
-            restored[orig_key] = decode_payload(v, reverse_mapping)
-        elif isinstance(v, list):
-            restored[orig_key] = [
-                decode_payload(item, reverse_mapping) if isinstance(item, dict) else decode_value(item)
-                for item in v
-            ]
-        else:
-            restored[orig_key] = decode_value(v)
+        restored[orig_key] = _decode_value_recursive(v, reverse_mapping)
     return restored
