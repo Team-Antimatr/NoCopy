@@ -12,7 +12,12 @@ from backend.models import SessionRecord
 from backend.modules.ghostdom import transform_html, trigger_honeypot
 from backend.modules.polymorphic import transform_payload
 from backend.modules.sdui import build_sdui_payload
-from backend.orchestrator import evaluate_request, get_or_create_session, log_trace
+from backend.orchestrator import (
+    evaluate_request,
+    get_or_create_session,
+    log_trace,
+    sanitize_session_id,
+)
 
 router = APIRouter()
 
@@ -133,7 +138,7 @@ def protected_snippets(
         endpoint=str(request.url.path),
         payload=SNIPY_DATA,
         is_decoy=is_decoy,
-        watermark_id=decision.watermark_id if decision.tier == "watch" else None,
+        watermark_id=decision.watermark_id if decision.tier in ("watch", "shadow") else None,
     )
     headers = {SESSION_HEADER_NAME: decision.session.session_id}
     if not is_decoy and reverse_mapping:
@@ -174,7 +179,8 @@ def honeypot_trap(
     db: Session = Depends(get_db),
 ) -> JSONResponse:
     """Invisible honeypot endpoint: flags the session across Plane A & Plane B."""
-    session = db.get(SessionRecord, sid) if sid else None
+    clean_sid = sanitize_session_id(sid)
+    session = db.get(SessionRecord, clean_sid) if clean_sid else None
     if session is None:
         session = get_or_create_session(db, request)
 
