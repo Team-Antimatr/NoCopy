@@ -158,7 +158,7 @@ def run_visual_attack(target: str = Query(default="fixture")) -> dict:
     }
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     """Liveness check."""
     return {"status": "ok", "service": "anti-rea-shield"}
