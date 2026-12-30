@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 import json
+import os
 from pathlib import Path
 import re
 
@@ -63,7 +64,7 @@ def demo_console() -> HTMLResponse:
 @app.post("/api/demo/attack")
 def run_visual_attack(target: str = Query(default="fixture")) -> dict:
     """Execute a live Before vs. After REA recon sequence for the visual console."""
-    base = "http://127.0.0.1:8000"
+    base = f"http://127.0.0.1:{os.getenv('PORT', '8000')}"
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"}
     sid = f"visual-rea-{target}"
     pro_headers = {**headers, "X-Shield-Session": sid}
