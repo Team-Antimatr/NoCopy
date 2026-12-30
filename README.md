@@ -65,3 +65,12 @@ python -m venv .venv
 | `NOCOPY_ALLOW_PRIVATE_TARGETS` | `false` | Keep `false` to block SSRF to loopback, RFC1918, and cloud metadata IPs (`169.254.169.254`) |
 | `NOCOPY_CORS_ORIGINS` | `*` | Comma-separated allowed CORS origins (disables `allow_credentials` automatically when `*`) |
 | `NOCOPY_BASE_URL` | `http://127.0.0.1:8000` | Target base URL for `harness/rea_recon.py` |
+
+## License
+
+`NoCopy` is licensed under the **Business Source License 1.1 (`BUSL-1.1`)** — see [LICENSE](LICENSE).
+
+- **Allowed:** Inspect, audit, evaluate, contribute, and run NoCopy in production to protect your **own** applications and APIs.
+- **Restricted:** You may **not** offer NoCopy (or derivative works) to third parties as a hosted, managed, or competing commercial product or service without a separate commercial license from **Team-Antimatr**.
+- **Conversion:** Converts automatically to **Apache License 2.0** on **2030-12-30** (or 4 years after each version's publication).
+
