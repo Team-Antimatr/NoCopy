@@ -24,8 +24,9 @@ NoCopy/
 │       ├── snipy_proxy.py     # Snipy-specific reverse-proxy wrapper (/proxy/snipy/*)
 │       └── universal_proxy.py # SSRF-hardened reverse-proxy for any URL (/proxy/target/*)
 ├── frontend/
-│   ├── assets/                # Architecture & REA threat visual assets
-│   └── index.html             # Live Interactive Command Console, Spectator Radar & Trace Feed
+│   ├── index.html             # Zero-build semantic UI & interactive inline SVG architecture flows
+│   ├── styles.css             # Neutral dark design token system (Inter & JetBrains Mono)
+│   └── app.js                 # Vanilla JS console controller, scrollspy & live telemetry
 ├── harness/
 │   └── rea_recon.py           # Automated REA-style recon & .txt report generator
 ├── tests/
