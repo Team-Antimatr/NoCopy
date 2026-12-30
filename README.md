@@ -33,6 +33,8 @@ NoCopy/
 │   ├── Anti-REA-Shield-Architecture.pdf
 │   └── architecture-diagram.png
 ├── requirements.txt
+├── render.yaml
+├── AGENTS.md                  # AI Coding Agent integration & Anti-REA security rules
 └── README.md
 ```
 
