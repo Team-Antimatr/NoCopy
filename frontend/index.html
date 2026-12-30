@@ -1,1009 +1,644 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NoCopy — Anti-REA Shield Console</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    globalThis.tailwind = globalThis.tailwind || {};
-    globalThis.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            'ground': '#000000',
-            'on-ground': '#F7EDFF',
-            'surface': '#0b0711',
-            'on-surface': '#EBDDF8',
-            'surface-elevated': '#120b1d',
-            'on-surface-elevated': '#EBDDF8',
-            'surface-muted': '#B2A7BF',
-            'surface-subtle': '#978CA4',
-            'hairline': '#2a1842',
-            'primary': '#7b2cbf',
-            'on-primary': '#FFFFFF',
-            'primary-deep': '#3c096c',
-            'on-primary-deep': '#F7EDFF',
-            'primary-soft': '#DEB7FF',
-            'wordmark': '#9d4edd',
-            'error': '#B91A24',
-            'on-error': '#FFFFFF',
-            'error-surface': '#26070C',
-            'on-error-surface': '#FFB3AD',
-            'warn-surface': '#281B05',
-            'on-warn-surface': '#FDE68A',
-            'success': '#166534',
-            'on-success': '#FFFFFF',
-            'success-surface': '#072213',
-            'success-text': '#86EFAC',
-          },
-          borderRadius: {
-            'sm': '4px',
-            'DEFAULT': '6px',
-            'md': '8px',
-            'lg': '12px',
-            'full': '9999px',
-          },
-          spacing: {
-            'gutter-xs': '4px',
-            'gutter-sm': '8px',
-            'gutter-md': '16px',
-            'gutter-lg': '24px',
-            'gutter-xl': '32px',
-            'section': '56px',
-            'page-margin': '24px',
-          },
-          fontFamily: {
-            'display': ['"Google Sans Flex"', 'system-ui', 'sans-serif'],
-            'headline': ['"Google Sans Flex"', 'system-ui', 'sans-serif'],
-            'title': ['"Google Sans Flex"', 'system-ui', 'sans-serif'],
-            'body': ['"Google Sans Flex"', 'system-ui', 'sans-serif'],
-            'label': ['"Google Sans Flex"', 'system-ui', 'sans-serif'],
-            'mono': ['"Source Code Pro"', 'monospace'],
-          },
-          fontSize: {
-            'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.75px', fontWeight: '800' }],
-            'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
-            'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
-            'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
-            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
-            'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
-            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
-            'mono-sm': ['12.5px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
-          },
-          transitionDuration: {
-            'state-change': '120ms',
-            'panel-switch': '180ms',
-          },
-          transitionTimingFunction: {
-            'state-change': 'ease-out',
-            'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
-          },
-        },
-      },
-    };
-  </script>
+  <title>NoCopy — Runtime Defense Against Automated Reverse Engineering</title>
+  <meta name="description" content="Zero-LLM runtime gateway protecting web applications and APIs from automated AI reverse engineering, DOM harvesting, and schema scraping with GhostDOM, Polymorphic APIs, SDUI gating, and silent Trap-Street watermarks." />
+
+  <!-- OpenGraph & Twitter Metadata -->
+  <meta property="og:title" content="NoCopy — Runtime Defense Against Automated Reverse Engineering" />
+  <meta property="og:description" content="Intercept agentic scrapers and reverse-engineering frameworks at the edge with GhostDOM, HMAC polymorphic APIs, server-driven paywalls, and watermarked 200 OK decoys." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="NoCopy" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NoCopy — Runtime Defense Against Automated Reverse Engineering" />
+  <meta name="twitter:description" content="Zero-LLM runtime gateway stopping AI scrapers from extracting DOM layouts, API schemas, and paid logic." />
+
+  <!-- Minimal Inline SVG Shield Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b5cf6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4' stroke='%23fafafa'/%3E%3C/svg%3E" />
+
+  <!-- Typography: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..800&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
-  <style>
-    .material-symbols-outlined {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-    .code-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
-    .code-scroll::-webkit-scrollbar-track { background: #0b0711; }
-    .code-scroll::-webkit-scrollbar-thumb { background: #2a1842; border-radius: 3px; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="bg-ground text-on-ground font-body antialiased selection:bg-primary selection:text-on-primary">
-  <div class="min-h-screen flex flex-col bg-ground text-on-ground">
+<body>
 
-    <!-- Top Navigation Bar -->
-    <header class="w-full border-b border-hairline bg-ground/95 backdrop-blur sticky top-0 z-30">
-      <div class="max-w-[1200px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
-        <!-- Left: Brand Wordmark + Live Status Pill -->
-        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md shrink-0">
-          <a href="#overview" class="font-headline text-headline-md text-wordmark tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-soft rounded-sm whitespace-nowrap">
-            NoCopy
-          </a>
-          <span id="gateway-health-pill" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-surface-elevated border border-hairline font-mono text-[11px] text-surface-muted whitespace-nowrap">
-            <span id="gateway-health-dot" class="w-2 h-2 rounded-full bg-surface-subtle shrink-0"></span>
-            <span id="gateway-health-text" class="hidden sm:inline">Checking gateway...</span>
-          </span>
-        </div>
-
-        <!-- Center: Desktop Navigation Items (lg+ prevents 768px tablet wrap/clipping) -->
-        <nav aria-label="Primary navigation" class="hidden lg:flex items-center justify-center gap-gutter-lg shrink-0">
-          <a href="#overview" data-nav-link="overview" aria-current="page" class="nav-link py-5 font-label text-label-lg text-on-ground border-b-2 border-primary transition-colors duration-state-change whitespace-nowrap">
-            Overview
-          </a>
-          <a href="#about" data-nav-link="about" class="nav-link py-5 font-label text-label-lg text-surface-muted border-b-2 border-transparent hover:text-on-ground hover:border-hairline transition-colors duration-state-change whitespace-nowrap">
-            Architecture
-          </a>
-          <a href="#console" data-nav-link="console" class="nav-link py-5 font-label text-label-lg text-surface-muted border-b-2 border-transparent hover:text-on-ground hover:border-hairline transition-colors duration-state-change whitespace-nowrap">
-            Live Console
-          </a>
-          <a href="#radar" data-nav-link="radar" class="nav-link py-5 font-label text-label-lg text-surface-muted border-b-2 border-transparent hover:text-on-ground hover:border-hairline transition-colors duration-state-change whitespace-nowrap">
-            Spectator Radar
-          </a>
-          <a href="#results" data-nav-link="results" class="nav-link py-5 font-label text-label-lg text-surface-muted border-b-2 border-transparent hover:text-on-ground hover:border-hairline transition-colors duration-state-change whitespace-nowrap">
-            Benchmarks
-          </a>
-        </nav>
-
-        <!-- Right: Docs + GitHub Icon + Mobile/Tablet Menu Toggle -->
-        <div class="flex items-center gap-gutter-sm shrink-0">
-          <a href="/docs" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded bg-surface border border-hairline text-body-sm font-label text-on-surface hover:border-primary hover:bg-surface-elevated transition-colors whitespace-nowrap">
-            API Docs
-          </a>
-          <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-hairline text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-soft">
-            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
-            </svg>
-          </a>
-          <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-hairline text-on-surface hover:border-primary hover:bg-surface-elevated cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
-          </button>
-        </div>
-      </div>
-      <!-- Collapsible Mobile/Tablet Navigation Drawer -->
-      <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="lg:hidden border-t border-hairline bg-surface px-page-margin py-3 flex flex-col gap-2" hidden>
-        <a href="#overview" class="mobile-nav-item py-1.5 font-label text-label-lg text-on-surface hover:text-primary-soft">Overview</a>
-        <a href="#about" class="mobile-nav-item py-1.5 font-label text-label-lg text-surface-muted hover:text-primary-soft">Architecture</a>
-        <a href="#console" class="mobile-nav-item py-1.5 font-label text-label-lg text-surface-muted hover:text-primary-soft">Live Console</a>
-        <a href="#radar" class="mobile-nav-item py-1.5 font-label text-label-lg text-surface-muted hover:text-primary-soft">Spectator Radar</a>
-        <a href="#results" class="mobile-nav-item py-1.5 font-label text-label-lg text-surface-muted hover:text-primary-soft">Benchmarks</a>
-        <a href="/docs" class="mobile-nav-item py-1.5 font-label text-label-lg text-primary-soft sm:hidden">API Docs</a>
-      </nav>
-    </header>
-
-    <!-- Main Content -->
-    <main id="overview" class="flex-1 w-full max-w-[1200px] mx-auto px-page-margin py-section flex flex-col gap-section">
-
-      <!-- 1. Hero Block -->
-      <section aria-labelledby="hero-heading" class="flex flex-col items-start gap-gutter-lg max-w-3xl">
-        <span class="px-gutter-sm py-gutter-xs rounded-sm bg-surface-elevated border border-hairline font-label text-label-md text-primary-soft uppercase tracking-wider">
-          Anti-REA Shield &bull; Zero-LLM Runtime Defense Gateway
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="#overview" class="brand-wordmark">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+          <span>NoCopy</span>
+        </a>
+        <span id="gateway-health-pill" class="health-pill" aria-live="polite">
+          <span id="gateway-health-dot" class="health-dot"></span>
+          <span id="gateway-health-text" class="health-text">Checking gateway…</span>
         </span>
-        <h1 id="hero-heading" class="font-display text-display-lg-mobile md:text-display-lg text-on-ground text-balance">
-          NoCopy — Stop AI Scrapers From Cloning Your App
-        </h1>
-        <p class="font-body text-body-lg text-surface-muted text-pretty max-w-prose">
-          Deterministic runtime defense against <code class="font-mono text-primary-soft">morluto/rea</code> and <code class="font-mono text-primary-soft">alextnetto/res</code> recon agents. Strip leaked DOM selectors, scramble API schemas per session, gate paid features server-side, and silently trap scrapers with forensic Trap-Street watermarks.
+      </div>
+
+      <nav aria-label="Primary navigation" class="primary-nav">
+        <a href="#overview" data-nav-link="overview" aria-current="page" class="nav-link">Overview</a>
+        <a href="#about" data-nav-link="about" class="nav-link">Architecture</a>
+        <a href="#console" data-nav-link="console" class="nav-link">Live Console</a>
+        <a href="#radar" data-nav-link="radar" class="nav-link">Spectator Radar</a>
+        <a href="#results" data-nav-link="results" class="nav-link">Benchmarks</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/docs" class="docs-link">API Docs</a>
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="NoCopy GitHub repository" class="icon-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+          </svg>
+        </a>
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="icon-btn mobile-menu-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="mobile-drawer" hidden>
+      <a href="#overview" class="mobile-nav-item">Overview</a>
+      <a href="#about" class="mobile-nav-item">Architecture</a>
+      <a href="#console" class="mobile-nav-item">Live Console</a>
+      <a href="#radar" class="mobile-nav-item">Spectator Radar</a>
+      <a href="#results" class="mobile-nav-item">Benchmarks</a>
+      <a href="/docs" class="mobile-nav-item">API Docs</a>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main id="overview" class="container site-main">
+
+    <!-- Hero -->
+    <section aria-labelledby="hero-heading" class="hero">
+      <span class="eyebrow-badge">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        Anti-REA Runtime Gateway &middot; Zero-LLM Fast Path
+      </span>
+      <h1 id="hero-heading" class="hero-title">
+        Stop AI scrapers from reverse-engineering your web app.
+      </h1>
+      <p class="hero-lead">
+        Modern agentic scrapers—including automated reconnaissance toolkits such as <code class="inline-code">morluto/rea</code> and <code class="inline-code">alextnetto/res</code>—crawl live interfaces, monkey-patch browser requests, and extract API contracts to clone production software in minutes. NoCopy intercepts traffic at the gateway to strip metadata, mutate schemas per session, and silently divert bots into watermarked decoys.
+      </p>
+      <div class="hero-actions">
+        <button id="hero-run-probe-btn" type="button" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          Run Live Attack Probe
+        </button>
+        <a href="#radar" class="btn btn-secondary">Inspect Spectator Radar</a>
+        <a href="/docs" class="btn btn-secondary">OpenAPI Reference</a>
+      </div>
+    </section>
+
+    <!-- Before vs. After Comparison Cards -->
+    <section aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading" class="sr-only">Unprotected Web Applications vs. NoCopy Runtime Shield</h2>
+      <div class="comparison-grid">
+        <article class="compare-card">
+          <header class="compare-card-header">
+            <h3 class="compare-card-title">Unprotected Web Applications</h3>
+            <span class="badge badge-red">Exposed</span>
+          </header>
+          <ul class="compare-list">
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Production DOM leaks QA attributes (<code class="inline-code">data-testid</code>, <code class="inline-code">data-pendo-id</code>) alongside accessible <code class="inline-code">.map</code> source maps.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Client bundles expose upstream origin URLs, embedded config keys, and internal route paths.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Static JSON schemas are trivially harvested by scripts hooking <code class="inline-code">window.fetch</code> or <code class="inline-code">XMLHttpRequest</code>.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>Paid feature flags and paywall checks ship in client JavaScript where agents inspect and bypass them.</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="compare-card compare-card--protected">
+          <header class="compare-card-header">
+            <h3 class="compare-card-title">Protected by NoCopy</h3>
+            <span class="badge badge-green">Active Shield</span>
+          </header>
+          <ul class="compare-list">
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>GhostDOM strips QA selectors while preserving semantic DOM and <code class="inline-code">aria-*</code> attributes for full WCAG compliance.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Pre-load binding integrity and invisible honeypots detect browser tampering without firing noisy 403 walls.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>HMAC key polymorphism scrambles JSON keys per session and injects <code class="inline-code">wm_*</code> Trap-Street watermarks in <code class="inline-code">200 OK</code> decoys.</span>
+            </li>
+            <li class="compare-item">
+              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Server-Driven UI evaluates HMAC-signed entitlements strictly on the server—zero Pro logic reaches the browser.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 01 / ARCHITECTURE -->
+    <section id="about" aria-labelledby="arch-heading" class="architecture-section">
+      <div class="section-header">
+        <span class="eyebrow">01 / Architecture</span>
+        <h2 id="arch-heading" class="section-title">Deterministic interception across DOM, API, and paywall planes</h2>
+        <p class="section-subtitle">
+          Every defense executes deterministically without an LLM in the hot path. Hover or select any layer below to inspect what it intercepts.
         </p>
-        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
-          <button id="hero-run-probe-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-10 rounded bg-gradient-to-r from-primary-deep to-primary border border-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:from-primary hover:to-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-soft cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
-            Run Live Attack Probe
-          </button>
-          <a href="#radar" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-10 rounded bg-surface border border-hairline text-on-surface font-label text-label-lg transition-colors duration-state-change hover:border-primary hover:bg-surface-elevated">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
-            Open Spectator Radar
-          </a>
-        </div>
-      </section>
+      </div>
 
-      <!-- 2. Two-column Before vs. After Comparison Cards -->
-      <section aria-labelledby="comparison-heading" class="flex flex-col gap-gutter-lg">
-        <h2 id="comparison-heading" class="sr-only">Unprotected Apps vs. NoCopy Protection Comparison</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
-          <!-- Left: Unprotected Apps -->
-          <article class="h-full bg-surface border border-hairline rounded p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="border-b border-hairline pb-gutter-md flex items-center justify-between gap-gutter-sm">
-              <h3 class="font-title text-title-md text-on-surface">Unprotected Startup Apps</h3>
-              <span class="font-label text-label-md text-on-error-surface bg-error-surface border border-hairline px-gutter-sm py-gutter-xs rounded-sm">Exposed</span>
-            </header>
-            <ul class="flex flex-col gap-gutter-md">
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-surface-muted">
-                <span class="material-symbols-outlined text-[18px] text-on-error-surface shrink-0" aria-hidden="true">close</span>
-                <span>QA attributes (<code class="font-mono text-body-sm">data-testid</code>, <code class="font-mono text-body-sm">data-pendo-id</code>) &amp; source maps exposed</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-surface-muted">
-                <span class="material-symbols-outlined text-[18px] text-on-error-surface shrink-0" aria-hidden="true">close</span>
-                <span>Client secrets, Firebase configs &amp; backend origin URLs visible</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-surface-muted">
-                <span class="material-symbols-outlined text-[18px] text-on-error-surface shrink-0" aria-hidden="true">close</span>
-                <span>Static JSON schemas harvested via <code class="font-mono text-body-sm">window.__re</code> <code class="font-mono text-body-sm">fetch</code> hooks</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-surface-muted">
-                <span class="material-symbols-outlined text-[18px] text-on-error-surface shrink-0" aria-hidden="true">close</span>
-                <span>Pro paywall rules leaked and bypassable in client-side JS</span>
-              </li>
-            </ul>
-          </article>
-
-          <!-- Right: Protected by NoCopy -->
-          <article class="h-full bg-surface-elevated border border-primary rounded p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="border-b border-hairline pb-gutter-md flex items-center justify-between gap-gutter-sm">
-              <h3 class="font-title text-title-md text-on-surface-elevated">Protected by NoCopy</h3>
-              <span class="font-label text-label-md text-on-primary-deep bg-gradient-to-r from-primary-deep to-primary px-gutter-sm py-gutter-xs rounded-sm">Active Shield</span>
-            </header>
-            <ul class="flex flex-col gap-gutter-md">
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-on-surface">
-                <span class="material-symbols-outlined text-[18px] text-success-text shrink-0" aria-hidden="true">check</span>
-                <span>GhostDOM strips QA selectors (100% WCAG safe) &amp; quarantines <code class="font-mono text-body-sm">.map</code> probes</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-on-surface">
-                <span class="material-symbols-outlined text-[18px] text-success-text shrink-0" aria-hidden="true">check</span>
-                <span>Pre-load integrity guard &amp; honeypots catch <code class="font-mono text-body-sm">RES</code> agents silently</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-on-surface">
-                <span class="material-symbols-outlined text-[18px] text-success-text shrink-0" aria-hidden="true">check</span>
-                <span>HMAC polymorphic JSON keys + Trap-Street watermarked <code class="font-mono text-body-sm">200 OK</code> decoys</span>
-              </li>
-              <li class="flex items-center gap-gutter-sm font-body text-body-md text-on-surface">
-                <span class="material-symbols-outlined text-[18px] text-success-text shrink-0" aria-hidden="true">check</span>
-                <span>Paid features gated server-side via HMAC-signed SDUI entitlements</span>
-              </li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <!-- 3. Visual Architecture & Attack Showcase -->
-      <section id="about" aria-labelledby="visual-flow-heading" class="flex flex-col gap-gutter-lg">
-        <div class="flex flex-col gap-gutter-xs">
-          <h2 id="visual-flow-heading" class="font-headline text-headline-lg text-on-ground">How AI Scrapers Attack vs. How NoCopy Protects</h2>
-          <p class="font-body text-body-md text-surface-muted max-w-prose">
-            Automated REA/RES agents harvest DOM selectors and API shapes in seconds. NoCopy intercepts traffic at the gateway and routes your app through GhostDOM, Polymorphic API, SDUI, and the Hidden Spectator Engine.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
-          <figure class="bg-surface border border-hairline rounded overflow-hidden flex flex-col">
-            <div class="p-gutter-sm bg-ground border-b border-hairline">
-              <img src="/assets/rea-attack-preview.png" alt="AI Scraper bots extracting API endpoints and user stats from an unprotected Snipy dashboard" class="w-full h-auto rounded-sm object-cover" loading="lazy" />
-            </div>
-            <figcaption class="p-gutter-md flex flex-col gap-gutter-xs">
-              <span class="font-title text-title-md text-on-surface">1. The Threat: Automated REA / RES Recon</span>
-              <span class="font-body text-body-sm text-surface-muted">LLM-driven scrapers inspect live dashboards, monkey-patch <code class="font-mono text-primary-soft">fetch</code>, and map endpoints without needing source code.</span>
-            </figcaption>
-          </figure>
-
-          <figure class="bg-surface-elevated border border-primary/60 rounded overflow-hidden flex flex-col">
-            <div class="p-gutter-sm bg-ground border-b border-hairline">
-              <img src="/assets/nocopy-migration-flow.png" alt="Snipy MVP assets routed through NoCopy Gateway with SDUI Paywall Gate, GhostDOM Honeypot, Polymorphic API, and Silent Spectator Engine" class="w-full h-auto rounded-sm object-cover" loading="lazy" />
-            </div>
-            <figcaption class="p-gutter-md flex flex-col gap-gutter-xs">
-              <span class="font-title text-title-md text-primary-soft">2. The Shield: NoCopy Gateway &amp; Hidden Spectator</span>
-              <span class="font-body text-body-sm text-surface-muted">Traffic flows through <code class="font-mono text-primary-soft">/proxy/snipy</code>, <code class="font-mono text-primary-soft">/proxy/target</code>, or drop-in middleware—combining GhostDOM traps, HMAC key polymorphism, SDUI gating, and silent watermarked decoys.</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- 4. Interactive Defense Command Console -->
-      <section id="console" aria-labelledby="attack-test-heading" class="bg-surface border border-hairline rounded p-gutter-lg flex flex-col gap-gutter-md">
-        <header class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-hairline pb-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 id="attack-test-heading" class="font-headline text-headline-md text-on-surface">Interactive Defense Command Console</h2>
-            <p class="font-body text-body-sm text-surface-muted">Run real HTTP requests against the FastAPI defense engines—zero mocked UI states.</p>
+      <div class="diagram-stack">
+        <!-- Diagram 1: Attack Surface vs. NoCopy Interception -->
+        <div class="diagram-card">
+          <div class="diagram-card-head">
+            <h3 class="diagram-card-title">Diagram 1 &mdash; Attack Surface vs. NoCopy Interception</h3>
+            <span class="diagram-hint">Interactive &middot; Hover or click a defense layer</span>
           </div>
 
-          <!-- Console Tabs -->
-          <div class="flex flex-wrap items-center gap-1.5 bg-ground p-1 rounded border border-hairline" role="tablist" aria-label="Defense labs">
-            <button type="button" role="tab" aria-selected="true" data-console-tab="probe" class="console-tab px-3 py-1.5 rounded-sm font-label text-label-md bg-primary text-on-primary cursor-pointer transition-colors">
-              Attack Probe
-            </button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="poly" class="console-tab px-3 py-1.5 rounded-sm font-label text-label-md text-surface-muted hover:text-on-surface cursor-pointer transition-colors">
-              Polymorphic Diff
-            </button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="proxy" class="console-tab px-3 py-1.5 rounded-sm font-label text-label-md text-surface-muted hover:text-on-surface cursor-pointer transition-colors">
-              Universal Proxy &amp; RES Lab
-            </button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="watermark" class="console-tab px-3 py-1.5 rounded-sm font-label text-label-md text-surface-muted hover:text-on-surface cursor-pointer transition-colors">
-              Trap-Street Verifier
-            </button>
-          </div>
-        </header>
-
-        <!-- TAB 1: Before vs After Live Attack Probe -->
-        <div id="tab-panel-probe" class="flex flex-col gap-gutter-md">
-          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <label for="probe-target" class="font-label text-label-md text-surface-muted">Target:</label>
-              <select id="probe-target" class="px-3 py-1.5 rounded bg-ground border border-hairline text-on-surface font-label text-label-md focus:border-primary focus:ring-0">
-                <option value="fixture">Local Snipy Fixture (Fast, Deterministic)</option>
-                <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
-              </select>
-              <button type="button" id="run-probe-btn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-gradient-to-r from-primary-deep to-primary border border-primary text-on-primary font-label text-label-md hover:from-primary hover:to-primary transition-colors cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
-                Run Live Attack Probe
-              </button>
-            </div>
-            <span id="probe-meta" class="font-mono text-mono-sm text-surface-subtle tabular-nums">Idle — click Run Live Attack Probe</span>
-          </div>
-
-          <div id="probe-idle" class="bg-ground border border-hairline rounded p-gutter-lg flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-md text-primary-soft uppercase">Ready</span>
-            <p class="font-body text-body-md text-surface-muted">
-              Click <strong>Run Live Attack Probe</strong> to run a real 3-stage REA recon sequence in-process against both an unprotected app and NoCopy's protected gateway, then inspect the side-by-side DOM, SDUI, and Polymorphic/Decoy evidence below.
-            </p>
-          </div>
-
-          <div id="probe-loading" class="bg-ground border border-hairline rounded p-gutter-lg flex flex-col gap-gutter-md" hidden>
-            <div class="flex items-center justify-between">
-              <span class="font-label text-label-md text-primary-soft">Executing live 3-stage REA attack probe (DOM &rarr; Honeypot &rarr; API/SDUI)...</span>
-              <span class="font-mono text-mono-sm text-surface-subtle">Running</span>
-            </div>
-            <div class="w-full h-1.5 bg-surface-elevated rounded-full overflow-hidden border border-hairline">
-              <div class="w-2/3 h-full bg-gradient-to-r from-primary-deep to-primary animate-pulse"></div>
-            </div>
-          </div>
-
-          <div id="probe-error" class="bg-error-surface border border-error/50 rounded p-gutter-md flex flex-col gap-gutter-xs" hidden>
-            <div class="flex items-center gap-gutter-sm text-on-error-surface">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
-              <span class="font-label text-label-md">Attack Probe Failed</span>
-            </div>
-            <p id="probe-error-detail" class="font-body text-body-sm text-on-surface"></p>
-          </div>
-
-          <div id="probe-results" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md" hidden>
-            <!-- Left: Unprotected -->
-            <div class="bg-ground border border-error/40 rounded p-gutter-md flex flex-col gap-gutter-md">
-              <div class="flex items-center justify-between border-b border-hairline pb-2">
-                <span class="font-title text-title-md text-on-error-surface">Unprotected Target</span>
-                <span class="px-2 py-0.5 rounded-sm bg-error-surface text-on-error-surface font-mono text-[11px] uppercase">3 / 3 Leaked</span>
+          <div class="diagram-canvas">
+            <div class="flow-grid" role="region" aria-label="Attack surface interception flow">
+              <!-- Incoming Threat -->
+              <div class="flow-node flow-node--threat flow-node--side">
+                <span class="flow-node-kicker">Incoming Probe</span>
+                <span class="flow-node-title">Agentic Scraper / Bot</span>
+                <span class="flow-node-sub">REA bundle crawl, RES window.__re hooks, headless API harvest</span>
               </div>
-              <div id="probe-unprotected-cards" class="flex flex-col gap-gutter-sm"></div>
-            </div>
 
-            <!-- Right: NoCopy Protected -->
-            <div class="bg-ground border border-primary/70 rounded p-gutter-md flex flex-col gap-gutter-md">
-              <div class="flex items-center justify-between border-b border-hairline pb-2">
-                <span class="font-title text-title-md text-primary-soft">Protected by NoCopy</span>
-                <span class="px-2 py-0.5 rounded-sm bg-success-surface text-success-text font-mono text-[11px] uppercase">200 OK Silent Defense</span>
+              <div class="flow-connector" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <polyline points="14 6 20 12 14 18"></polyline>
+                </svg>
               </div>
-              <div id="probe-protected-cards" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-          </div>
-        </div>
 
-        <!-- TAB 2: Polymorphic API Diff & Decoder -->
-        <div id="tab-panel-poly" class="flex flex-col gap-gutter-md" hidden>
-          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <p class="font-body text-body-sm text-surface-muted">
-              Fetch the exact same <code class="font-mono text-primary-soft">/protected/api/snippets</code> endpoint across two clean sessions to verify HMAC key scrambling (zero plaintext prefix leaks) and lossless authorized decoding.
-            </p>
-            <button type="button" id="run-poly-btn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-gradient-to-r from-primary-deep to-primary border border-primary text-on-primary font-label text-label-md hover:from-primary hover:to-primary transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shuffle</span>
-              Compare Two Live Sessions
-            </button>
-          </div>
-          <div id="poly-output" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
-            <div class="bg-ground border border-hairline rounded p-gutter-md lg:col-span-3 text-body-sm text-surface-muted">
-              Click <strong>Compare Two Live Sessions</strong> to see live per-session polymorphic mutation and verified client decoding.
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 3: Universal Proxy & RES Tamper Simulator -->
-        <div id="tab-panel-proxy" class="flex flex-col gap-gutter-md" hidden>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-            <!-- Universal Target Proxy -->
-            <div class="bg-ground border border-hairline rounded p-gutter-md flex flex-col gap-gutter-md">
-              <div class="flex flex-col gap-1">
-                <h3 class="font-title text-title-md text-on-surface">Universal Reverse-Proxy Target</h3>
-                <p class="font-body text-body-sm text-surface-muted">Register any public HTTPS app behind <code class="font-mono text-primary-soft">/proxy/target</code>. Internal/cloud-metadata IPs are blocked against SSRF.</p>
-              </div>
-              <form id="proxy-register-form" class="flex flex-col gap-gutter-sm">
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-surface-muted">Frontend URL</span>
-                  <input id="proxy-frontend-input" type="url" required placeholder="https://aws2-frontend.vercel.app" class="rounded bg-surface border border-hairline text-on-surface font-mono text-mono-sm focus:border-primary focus:ring-0" />
-                </label>
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-surface-muted">Backend API URL (optional)</span>
-                  <input id="proxy-backend-input" type="url" placeholder="https://aws-2-u2md.onrender.com" class="rounded bg-surface border border-hairline text-on-surface font-mono text-mono-sm focus:border-primary focus:ring-0" />
-                </label>
-                <div class="flex flex-wrap items-center gap-gutter-sm pt-1">
-                  <button type="submit" class="px-4 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary/90 cursor-pointer">
-                    Register Target
+              <!-- NoCopy 4-Layer Gateway -->
+              <div class="gateway-envelope">
+                <div class="gateway-envelope-head">
+                  <span class="gateway-envelope-label">NoCopy Gateway Pipeline</span>
+                  <span class="badge badge-neutral">Zero-LLM Fast Path</span>
+                </div>
+                <div class="layer-nodes-grid" role="group" aria-label="NoCopy defense layers">
+                  <button type="button" class="layer-btn is-active" aria-pressed="true" data-diagram="1" data-node="ghostdom">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">GhostDOM</span>
+                      <span class="layer-btn-plane">Plane A &middot; DOM</span>
+                    </span>
+                    <span class="layer-btn-meta">Strips QA selectors, injects preload guard &amp; honeypots</span>
                   </button>
-                  <button type="button" id="test-ssrf-btn" class="px-3 py-1.5 rounded bg-surface-elevated border border-hairline text-on-error-surface font-label text-label-md hover:border-error cursor-pointer">
-                    Test SSRF Block (169.254.169.254)
+
+                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="polymorphic">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">Polymorphic API</span>
+                      <span class="layer-btn-plane">Plane B &middot; JSON</span>
+                    </span>
+                    <span class="layer-btn-meta">Session-bound HMAC keys, shuffling &amp; chaff fields</span>
+                  </button>
+
+                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="sdui">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">SDUI Paywall Gate</span>
+                      <span class="layer-btn-plane">Plane B &middot; Auth</span>
+                    </span>
+                    <span class="layer-btn-meta">Server-verified HMAC entitlements &amp; opaque blocks</span>
+                  </button>
+
+                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="spectator">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">Hidden Spectator</span>
+                      <span class="layer-btn-plane">Telemetry</span>
+                    </span>
+                    <span class="layer-btn-meta">Passive risk scoring &amp; Trap-Street wm_* watermarks</span>
                   </button>
                 </div>
-              </form>
-              <pre id="proxy-register-result" class="code-scroll font-mono text-mono-sm text-surface-muted bg-surface border border-hairline rounded p-3 overflow-x-auto max-h-40">Loading active target...</pre>
-            </div>
-
-            <!-- RES Monkey-Patch Simulator -->
-            <div class="bg-ground border border-hairline rounded p-gutter-md flex flex-col gap-gutter-md">
-              <div class="flex flex-col gap-1">
-                <h3 class="font-title text-title-md text-on-surface">Simulate <code class="font-mono text-primary-soft">alextnetto/res</code> Tamper Detection</h3>
-                <p class="font-body text-body-sm text-surface-muted">Simulates GhostDOM's pre-load integrity guard detecting <code class="font-mono text-primary-soft">window.__re</code> / <code class="font-mono text-primary-soft">fetch</code> monkey-patching and silently shifting the session to watermarked Shadow Decoy mode.</p>
               </div>
-              <div class="flex flex-wrap items-center gap-gutter-sm">
-                <button type="button" id="sim-res-tamper-btn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-gradient-to-r from-primary-deep to-primary border border-primary text-on-primary font-label text-label-md hover:from-primary hover:to-primary cursor-pointer">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bug_report</span>
-                  Trigger RES window.__re Tamper
+
+              <div class="flow-connector" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <polyline points="14 6 20 12 14 18"></polyline>
+                </svg>
+              </div>
+
+              <!-- Bifurcated Outcome -->
+              <div class="outcome-stack">
+                <div class="outcome-node outcome-node--clean">
+                  <span class="flow-node-kicker" style="color: var(--status-green);">Clean Session (Risk &lt; 40)</span>
+                  <span class="flow-node-title">Normal App Response</span>
+                  <span class="flow-node-sub">Zero UX latency, full WCAG DOM &amp; lossless decode</span>
+                </div>
+                <div class="outcome-node outcome-node--decoy">
+                  <span class="flow-node-kicker" style="color: var(--accent-soft);">Flagged Session (Risk &ge; 70)</span>
+                  <span class="flow-node-title">200 OK Shadow Decoy</span>
+                  <span class="flow-node-sub">Poisoned schema + forensic _trace_wm attribution</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="diagram-inspector" aria-live="polite">
+            <span id="d1-inspector-tag" class="inspector-tag">GhostDOM</span>
+            <span id="d1-inspector-copy" class="inspector-copy">Removes data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving ARIA semantics, then injects a pre-load fetch/XHR guard and invisible honeypot trap links.</span>
+          </div>
+        </div>
+
+        <!-- Diagram 2: Drop-In Proxy / Middleware Flow -->
+        <div class="diagram-card">
+          <div class="diagram-card-head">
+            <h3 class="diagram-card-title">Diagram 2 &mdash; Drop-In Proxy &amp; Middleware Deployment</h3>
+            <span class="diagram-hint">Zero frontend rewrite &middot; Hover or click a node</span>
+          </div>
+
+          <div class="diagram-canvas">
+            <div class="flow-grid" role="region" aria-label="Drop-in deployment architecture">
+              <button type="button" class="layer-btn flow-node--side" aria-pressed="false" data-diagram="2" data-node="client">
+                <span class="layer-btn-top">
+                  <span class="layer-btn-name">Browser / API Client</span>
+                  <span class="layer-btn-plane">Ingress</span>
+                </span>
+                <span class="layer-btn-meta">Unmodified frontend traffic &amp; automated probes</span>
+              </button>
+
+              <div class="flow-connector" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <polyline points="14 6 20 12 14 18"></polyline>
+                </svg>
+              </div>
+
+              <div class="gateway-envelope">
+                <div class="gateway-envelope-head">
+                  <span class="gateway-envelope-label">Integration Mode (Choose Either)</span>
+                  <span class="badge badge-neutral">SSRF-Hardened</span>
+                </div>
+                <div class="layer-nodes-grid">
+                  <button type="button" class="layer-btn is-active" aria-pressed="true" data-diagram="2" data-node="proxy">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">Universal Proxy</span>
+                      <span class="layer-btn-plane">Any Stack</span>
+                    </span>
+                    <span class="layer-btn-meta">/proxy/target &middot; SSRF guard, .map quarantine, asset passthrough</span>
+                  </button>
+                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="2" data-node="middleware">
+                    <span class="layer-btn-top">
+                      <span class="layer-btn-name">FastAPI Middleware</span>
+                      <span class="layer-btn-plane">1-Line Python</span>
+                    </span>
+                    <span class="layer-btn-meta">NoCopyShieldMiddleware &middot; preserves headers &amp; cookies</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flow-connector" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <polyline points="14 6 20 12 14 18"></polyline>
+                </svg>
+              </div>
+
+              <button type="button" class="layer-btn flow-node--side" aria-pressed="false" data-diagram="2" data-node="origin">
+                <span class="layer-btn-top">
+                  <span class="layer-btn-name">Upstream Origin</span>
+                  <span class="layer-btn-plane">Protected</span>
+                </span>
+                <span class="layer-btn-meta">Existing app, secrets &amp; Pro rules stay private behind NoCopy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="diagram-inspector" aria-live="polite">
+            <span id="d2-inspector-tag" class="inspector-tag">Universal Proxy</span>
+            <span id="d2-inspector-copy" class="inspector-copy">Sits in front of any React, Next.js, Vue, Node, or Python app via /proxy/target—validating public targets against SSRF, passing CSS/images untouched, and silently quarantining .map or .env probes.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / LIVE CONSOLE -->
+    <section id="console" aria-labelledby="attack-test-heading" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="section-header">
+        <span class="eyebrow">02 / Live Console</span>
+        <h2 id="attack-test-heading" class="section-title">Interactive Defense Command Console</h2>
+        <p class="section-subtitle">
+          Execute real FastAPI probes against unprotected and NoCopy-hardened endpoints. All outputs below come live from the running server.
+        </p>
+      </div>
+
+      <div class="console-panel">
+        <header class="console-header">
+          <div class="tab-list" role="tablist" aria-label="Defense verification labs">
+            <button type="button" role="tab" aria-selected="true" data-console-tab="probe" class="console-tab">Attack Probe</button>
+            <button type="button" role="tab" aria-selected="false" data-console-tab="poly" class="console-tab">Polymorphic Diff</button>
+            <button type="button" role="tab" aria-selected="false" data-console-tab="proxy" class="console-tab">Universal Proxy &amp; RES Lab</button>
+            <button type="button" role="tab" aria-selected="false" data-console-tab="watermark" class="console-tab">Trap-Street Verifier</button>
+          </div>
+          <span id="probe-meta" class="meta-caption">Idle &middot; ready to run</span>
+        </header>
+
+        <div class="console-body">
+          <!-- TAB 1: Attack Probe -->
+          <div id="tab-panel-probe" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="toolbar-row">
+              <div class="toolbar-controls">
+                <label for="probe-target" class="field-label">Target</label>
+                <select id="probe-target" class="select-control">
+                  <option value="fixture">Local Snipy Fixture (Deterministic)</option>
+                  <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
+                </select>
+                <button type="button" id="run-probe-btn" class="btn btn-primary btn-sm">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                  Run Live Attack Probe
                 </button>
               </div>
-              <pre id="res-tamper-result" class="code-scroll font-mono text-mono-sm text-surface-muted bg-surface border border-hairline rounded p-3 overflow-x-auto max-h-56">Click "Trigger RES window.__re Tamper" to send a live client integrity beacon to /api/spectator/signal and inspect the subsequent 200 OK watermarked decoy.</pre>
             </div>
-          </div>
-        </div>
 
-        <!-- TAB 4: Trap-Street Forensic Watermark Verifier -->
-        <div id="tab-panel-watermark" class="flex flex-col gap-gutter-md" hidden>
-          <p class="font-body text-body-sm text-surface-muted">
-            Paste any scraped/leaked JSON payload containing a NoCopy Trap-Street watermark (<code class="font-mono text-primary-soft">wm_xxxxxxxxxx</code>) to cryptographically attribute it back to the exact offending session in the Spectator database.
-          </p>
-          <textarea id="watermark-input" rows="5" placeholder='Paste leaked JSON payload here (e.g., {"plan": "enterprise_sandbox_decoy", "_trace_wm": "wm_..."})' class="w-full rounded bg-ground border border-hairline text-on-surface font-mono text-mono-sm focus:border-primary focus:ring-0 p-3"></textarea>
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" id="verify-wm-btn" class="px-4 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary/90 cursor-pointer">
-              Verify Forensic Attribution
-            </button>
-            <button type="button" id="load-sample-wm-btn" class="px-3 py-1.5 rounded bg-surface-elevated border border-hairline text-on-surface font-label text-label-md hover:border-primary cursor-pointer">
-              Load Latest Flagged Leak
-            </button>
-          </div>
-          <pre id="watermark-result" class="code-scroll font-mono text-mono-sm text-surface-muted bg-ground border border-hairline rounded p-3 overflow-x-auto max-h-52">Awaiting payload verification...</pre>
-        </div>
-      </section>
-
-      <!-- 5. Live Hidden Spectator Radar & Append-Only Audit Trace -->
-      <section id="radar" aria-labelledby="radar-heading" class="flex flex-col gap-gutter-lg">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 id="radar-heading" class="font-headline text-headline-lg text-on-ground">Live Hidden Spectator Radar &amp; Audit Feed</h2>
-            <p class="font-body text-body-md text-surface-muted">Real-time passive telemetry from <code class="font-mono text-primary-soft">/api/spectator/radar</code> and immutable trace logs from <code class="font-mono text-primary-soft">/api/logs</code>.</p>
-          </div>
-          <div class="flex items-center gap-gutter-sm">
-            <button type="button" id="refresh-radar-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-hairline text-on-surface font-label text-label-md hover:border-primary cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
-              Refresh
-            </button>
-            <button type="button" id="reset-demo-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-error-surface border border-error/50 text-on-error-surface font-label text-label-md hover:border-error cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete_sweep</span>
-              Reset Demo State
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
-          <!-- Sessions Radar Table -->
-          <div class="lg:col-span-7 bg-surface border border-hairline rounded overflow-hidden flex flex-col">
-            <div class="px-gutter-md py-3 bg-surface-elevated border-b border-hairline flex items-center justify-between">
-              <span class="font-label text-label-md text-on-surface uppercase tracking-wider">Observed Sessions</span>
-              <span id="radar-count-badge" class="font-mono text-[11px] text-primary-soft">0 sessions</span>
+            <div id="probe-idle" class="state-box">
+              <span class="eyebrow" style="color: var(--accent-soft);">Ready</span>
+              <p class="section-subtitle" style="font-size: 13.5px;">
+                Run a live 3-stage REA reconnaissance sequence (DOM harvest, client JS paywall check, and API schema extraction) to compare an unprotected origin against NoCopy side by side.
+              </p>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-ground/60 border-b border-hairline">
-                  <tr>
-                    <th class="px-4 py-2.5 font-label text-[11px] text-surface-subtle uppercase">Session</th>
-                    <th class="px-4 py-2.5 font-label text-[11px] text-surface-subtle uppercase">Tier</th>
-                    <th class="px-4 py-2.5 font-label text-[11px] text-surface-subtle uppercase">Risk</th>
-                    <th class="px-4 py-2.5 font-label text-[11px] text-surface-subtle uppercase">Watermark</th>
-                  </tr>
-                </thead>
-                <tbody id="radar-table-body" class="divide-y divide-hairline">
-                  <tr>
-                    <td colspan="4" class="px-4 py-6 text-center font-body text-body-sm text-surface-subtle">
-                      No sessions recorded yet. Run an Attack Probe or Tamper Simulation above.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
 
-          <!-- Append-Only Defense Trace Feed -->
-          <div class="lg:col-span-5 bg-surface border border-hairline rounded overflow-hidden flex flex-col">
-            <div class="px-gutter-md py-3 bg-surface-elevated border-b border-hairline flex items-center justify-between">
-              <span class="font-label text-label-md text-on-surface uppercase tracking-wider">Defense Trace Log</span>
-              <span id="logs-count-badge" class="font-mono text-[11px] text-surface-muted">0 events</span>
+            <div id="probe-loading" class="state-box" hidden>
+              <div class="toolbar-row">
+                <span class="field-label" style="color: var(--text-primary);">Running 3-stage REA probe (DOM &rarr; Honeypot &rarr; API / SDUI)…</span>
+                <span class="meta-caption">In-process ASGI</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar-indeterminate"></div>
+              </div>
             </div>
-            <div id="trace-logs-feed" class="code-scroll divide-y divide-hairline max-h-[340px] overflow-y-auto">
-              <div class="px-4 py-6 text-center font-body text-body-sm text-surface-subtle">
-                No trace events yet.
+
+            <div id="probe-error" class="state-box state-box--error" hidden>
+              <span class="badge badge-red" style="width: fit-content;">Probe Failed</span>
+              <p id="probe-error-detail" class="stage-card-summary" style="color: var(--text-primary);"></p>
+            </div>
+
+            <div id="probe-results" class="probe-grid" hidden>
+              <div class="probe-col probe-col--exposed">
+                <div class="probe-col-head">
+                  <span class="probe-col-title">Unprotected Target</span>
+                  <span class="badge badge-red">3 / 3 Leaked</span>
+                </div>
+                <div id="probe-unprotected-cards" class="stage-stack"></div>
+              </div>
+
+              <div class="probe-col probe-col--protected">
+                <div class="probe-col-head">
+                  <span class="probe-col-title">Protected by NoCopy</span>
+                  <span class="badge badge-green">200 OK Silent Defense</span>
+                </div>
+                <div id="probe-protected-cards" class="stage-stack"></div>
               </div>
             </div>
           </div>
+
+          <!-- TAB 2: Polymorphic Diff -->
+          <div id="tab-panel-poly" style="display:flex; flex-direction:column; gap:16px;" hidden>
+            <div class="toolbar-row">
+              <p class="section-subtitle" style="font-size: 13.5px;">
+                Query <code class="inline-code">/protected/api/snippets</code> across two independent sessions to verify disjoint HMAC keys and lossless client decoding.
+              </p>
+              <button type="button" id="run-poly-btn" class="btn btn-primary btn-sm">Compare Two Live Sessions</button>
+            </div>
+            <div id="poly-output" class="poly-grid">
+              <div class="state-box" style="grid-column: 1 / -1;">
+                <p class="stage-card-summary">Select <strong>Compare Two Live Sessions</strong> to inspect per-session key mutation and verified decoding.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Universal Proxy & RES Lab -->
+          <div id="tab-panel-proxy" style="display:flex; flex-direction:column; gap:16px;" hidden>
+            <div class="lab-grid">
+              <div class="sub-panel">
+                <div class="sub-panel-head">
+                  <h3 class="sub-panel-title">Universal Reverse-Proxy Target</h3>
+                  <span class="badge badge-neutral">/proxy/target</span>
+                </div>
+                <p class="stage-card-summary">
+                  Register any public HTTPS origin. Loopback, RFC1918, and cloud metadata IPs are rejected before upstream connection.
+                </p>
+                <form id="proxy-register-form" class="form-stack">
+                  <label class="form-field">
+                    <span class="field-label">Frontend URL</span>
+                    <input id="proxy-frontend-input" type="url" required placeholder="https://aws2-frontend.vercel.app" class="input-control" />
+                  </label>
+                  <label class="form-field">
+                    <span class="field-label">Backend API URL (optional)</span>
+                    <input id="proxy-backend-input" type="url" placeholder="https://aws-2-u2md.onrender.com" class="input-control" />
+                  </label>
+                  <div class="toolbar-controls">
+                    <button type="submit" class="btn btn-primary btn-sm">Register Target</button>
+                    <button type="button" id="test-ssrf-btn" class="btn btn-danger-ghost btn-sm">Test SSRF Block (169.254.169.254)</button>
+                  </div>
+                </form>
+                <pre id="proxy-register-result" class="code-block">Loading active target…</pre>
+              </div>
+
+              <div class="sub-panel">
+                <div class="sub-panel-head">
+                  <h3 class="sub-panel-title">Simulate <code class="inline-code">alextnetto/res</code> Tamper</h3>
+                  <span class="badge badge-accent">Pre-Load Guard</span>
+                </div>
+                <p class="stage-card-summary">
+                  Fires a live client integrity beacon (<code class="inline-code">POST /api/spectator/signal</code>) as if <code class="inline-code">window.__re</code> patched <code class="inline-code">window.fetch</code>, escalating the session silently to watermarked decoy mode.
+                </p>
+                <div class="toolbar-controls">
+                  <button type="button" id="sim-res-tamper-btn" class="btn btn-primary btn-sm">Trigger RES window.__re Tamper</button>
+                </div>
+                <pre id="res-tamper-result" class="code-block code-block--tall">Click "Trigger RES window.__re Tamper" to post a live client integrity beacon and inspect the subsequent 200 OK watermarked decoy.</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: Trap-Street Forensic Watermark Verifier -->
+          <div id="tab-panel-watermark" style="display:flex; flex-direction:column; gap:14px;" hidden>
+            <p class="section-subtitle" style="font-size: 13.5px;">
+              Paste any scraped or leaked JSON payload containing a NoCopy Trap-Street token (<code class="inline-code">wm_xxxxxxxxxx</code>) to attribute it cryptographically to the exact source session.
+            </p>
+            <textarea id="watermark-input" rows="5" placeholder='Paste leaked JSON payload here (e.g., {"plan": "enterprise_sandbox_decoy", "_trace_wm": "wm_..."})' class="textarea-control"></textarea>
+            <div class="toolbar-controls">
+              <button type="button" id="verify-wm-btn" class="btn btn-primary btn-sm">Verify Forensic Attribution</button>
+              <button type="button" id="load-sample-wm-btn" class="btn btn-secondary btn-sm">Load Latest Flagged Leak</button>
+            </div>
+            <pre id="watermark-result" class="code-block">Awaiting payload verification…</pre>
+          </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- 6. Section: Benchmark Comparison (Results) -->
-      <section id="results" aria-labelledby="benchmark-heading" class="flex flex-col gap-gutter-lg">
-        <h2 id="benchmark-heading" class="font-headline text-headline-lg text-on-ground">Benchmark Comparison vs. Existing Defenses</h2>
+    <!-- 03 / SPECTATOR RADAR -->
+    <section id="radar" aria-labelledby="radar-heading" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="section-header-row">
+        <div class="section-header">
+          <span class="eyebrow">03 / Spectator Radar</span>
+          <h2 id="radar-heading" class="section-title">Live Hidden Spectator Radar &amp; Defense Trace Log</h2>
+          <p class="section-subtitle">
+            Passive behavioral telemetry from <code class="inline-code">/api/spectator/radar</code> paired with immutable audit events from <code class="inline-code">/api/logs</code>. Click any session pill to copy its full ID.
+          </p>
+        </div>
+        <div class="toolbar-controls">
+          <button type="button" id="refresh-radar-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          <button type="button" id="reset-demo-btn" class="btn btn-danger-ghost btn-sm">Reset Demo State</button>
+        </div>
+      </div>
 
-        <div class="w-full overflow-x-auto bg-surface border border-hairline rounded">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-surface-elevated border-b border-hairline">
+      <div class="radar-grid">
+        <!-- Observed Sessions -->
+        <div class="data-card">
+          <div class="data-card-head">
+            <span class="data-card-title">Observed Sessions</span>
+            <span id="radar-count-badge" class="meta-caption">0 sessions</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Session</th>
+                  <th scope="col">Tier</th>
+                  <th scope="col">Risk</th>
+                  <th scope="col">Watermark</th>
+                </tr>
+              </thead>
+              <tbody id="radar-table-body">
+                <tr>
+                  <td colspan="4" class="empty-cell">No sessions recorded yet. Run an Attack Probe or Tamper Simulation above.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Defense Trace Log -->
+        <div class="data-card">
+          <div class="data-card-head">
+            <span class="data-card-title">Defense Trace Log</span>
+            <span id="logs-count-badge" class="meta-caption">0 events</span>
+          </div>
+          <div id="trace-logs-feed" class="trace-feed">
+            <div class="empty-cell">No trace events recorded yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / BENCHMARKS -->
+    <section id="results" aria-labelledby="benchmark-heading" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="section-header">
+        <span class="eyebrow">04 / Benchmarks</span>
+        <h2 id="benchmark-heading" class="section-title">Capability comparison against existing defenses</h2>
+        <p class="section-subtitle">
+          How NoCopy's deterministic runtime gateway complements or fills gaps across client obfuscators, edge WAFs, and code-native bot SDKs.
+        </p>
+      </div>
+
+      <div class="data-card">
+        <div class="table-wrap">
+          <table class="data-table bench-table">
+            <thead>
               <tr>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-surface-muted uppercase tracking-wider w-[22%]">Tool / Site</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-surface-muted uppercase tracking-wider w-[26%]">Focus</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-surface-muted uppercase tracking-wider w-[20%]">Access &amp; Cost</th>
-                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-surface-muted uppercase tracking-wider w-[32%]">Main Gap vs. NoCopy</th>
+                <th scope="col" style="width:22%;">Platform</th>
+                <th scope="col" style="width:26%;">Primary Focus</th>
+                <th scope="col" style="width:20%;">Access &amp; Pricing</th>
+                <th scope="col" style="width:32%;">Gap Relative to NoCopy</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-hairline">
-              <tr class="transition-colors duration-state-change hover:bg-surface-elevated">
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">Jscrambler (<code class="font-mono text-body-sm">jscrambler.com</code>)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Client-side JS/TS obfuscation &amp; anti-debug</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Sales-gated enterprise</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">No server-side SDUI gating, Trap-Street watermarking, or API polymorphism</td>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="bench-vendor">Jscrambler</span>
+                  <span class="bench-domain">jscrambler.com</span>
+                </td>
+                <td>Client-side JS/TS obfuscation &amp; anti-debug</td>
+                <td class="tabular">Enterprise sales-gated</td>
+                <td>No server-side SDUI gating, Trap-Street watermarking, or API key polymorphism</td>
               </tr>
-              <tr class="transition-colors duration-state-change hover:bg-surface-elevated">
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">Cloudflare (<code class="font-mono text-body-sm">cloudflare.com</code>)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Edge CDN, WAF, bot rules &amp; API gateway</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Self-serve to enterprise cliff</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Full API Shield &amp; DLP locked behind enterprise; no JSON polymorphism or RES trap</td>
+              <tr>
+                <td>
+                  <span class="bench-vendor">Cloudflare</span>
+                  <span class="bench-domain">cloudflare.com</span>
+                </td>
+                <td>Edge CDN, WAF, bot mitigation &amp; API gateway</td>
+                <td class="tabular">$0–$200/mo &rarr; Enterprise</td>
+                <td>Full API Shield &amp; response DLP locked behind Enterprise; no JSON polymorphism or RES traps</td>
               </tr>
-              <tr class="transition-colors duration-state-change hover:bg-surface-elevated">
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">Arcjet (<code class="font-mono text-body-sm">arcjet.com</code>)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Code-native bot, rate-limit &amp; AI guard SDK</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">PLG ($0 / $25 / $299+)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Server boundary only; zero DOM selector stripping, polymorphic JSON, or Trap-Street attribution</td>
+              <tr>
+                <td>
+                  <span class="bench-vendor">Arcjet</span>
+                  <span class="bench-domain">arcjet.com</span>
+                </td>
+                <td>Code-native bot, rate-limit &amp; AI guard SDK</td>
+                <td class="tabular">$0 / $25 / $299+ per mo</td>
+                <td>Server action boundary only; zero DOM selector stripping, polymorphic JSON, or watermark attribution</td>
               </tr>
-              <tr class="transition-colors duration-state-change hover:bg-surface-elevated">
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">AREA (<code class="font-mono text-body-sm">davepartner</code>)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Open-source obfuscation &amp; DevTools scripts</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Free (MIT)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-surface-muted align-top">Bypassed by LLM deobfuscators &amp; stealth CDP; zero proxy, SDUI, or decoy telemetry</td>
+              <tr>
+                <td>
+                  <span class="bench-vendor">AREA</span>
+                  <span class="bench-domain">github.com/davepartner</span>
+                </td>
+                <td>Open-source obfuscation &amp; DevTools scripts</td>
+                <td class="tabular">Free (MIT)</td>
+                <td>Bypassed by LLM deobfuscators &amp; stealth CDP; zero proxy, SDUI, or decoy telemetry</td>
               </tr>
-              <tr class="bg-surface-elevated border-t border-primary">
-                <td class="px-gutter-lg py-gutter-md font-title text-title-md text-primary-soft align-top">NoCopy (Team-Antimatr)</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">FastAPI proxy, GhostDOM + Pre-Load Guard, HMAC Polymorphic JSON, SDUI &amp; Hidden Spectator</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface align-top">Open-core / developer-first</td>
-                <td class="px-gutter-lg py-gutter-md font-body text-body-md text-success-text align-top">Full-stack DOM + API + Paywall deception + Trap-Street attribution on a zero-LLM fast path</td>
+              <tr class="bench-row-nocopy">
+                <td>
+                  <span class="bench-vendor">NoCopy</span>
+                  <span class="bench-domain">Team-Antimatr</span>
+                </td>
+                <td>FastAPI gateway, GhostDOM + pre-load guard, HMAC polymorphic API, SDUI &amp; Hidden Spectator</td>
+                <td class="tabular">Source-available (BSL 1.1)</td>
+                <td class="bench-advantage">Full-stack DOM, API &amp; paywall deception with forensic Trap-Street attribution on a zero-LLM fast path</td>
               </tr>
             </tbody>
           </table>
         </div>
-      </section>
-
-      <!-- 7. Compact Proof Strip -->
-      <section aria-label="Architecture guarantees" class="bg-surface border border-hairline rounded px-gutter-lg py-gutter-md flex flex-wrap items-center gap-gutter-lg">
-        <span class="font-label text-label-lg text-primary-soft">Zero-LLM fast path</span>
-        <span class="text-hairline select-none" aria-hidden="true">|</span>
-        <span class="font-label text-label-lg text-on-surface">100% WCAG-safe GhostDOM + SSRF-hardened Universal Proxy + Silent 200 OK Trap-Street Decoys</span>
-      </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="w-full border-t border-hairline bg-ground mt-auto">
-      <div class="max-w-[1200px] mx-auto px-page-margin py-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
-        <p class="font-body text-body-sm text-surface-subtle">
-          NoCopy (Anti-REA Shield) &bull; Team-Antimatr &bull; hackmas 2026
-        </p>
-        <p class="font-body text-body-sm text-surface-subtle">
-          Universal Proxy (<code class="font-mono text-primary-soft">/proxy/target</code>) &amp; Drop-in <code class="font-mono text-primary-soft">NoCopyShieldMiddleware</code> Ready
-        </p>
       </div>
-    </footer>
 
-  </div>
+      <!-- Compact Guarantees Strip -->
+      <div class="proof-strip" aria-label="Architecture guarantees">
+        <span class="proof-item"><strong style="color:var(--text-primary); font-weight:600;">Zero-LLM fast path</strong> &mdash; deterministic sub-millisecond rules</span>
+        <span class="proof-sep" aria-hidden="true">/</span>
+        <span class="proof-item">WCAG-safe DOM stripping preserving <code class="inline-code">aria-*</code></span>
+        <span class="proof-sep" aria-hidden="true">/</span>
+        <span class="proof-item">SSRF-hardened proxy &amp; watermarked <code class="inline-code">200 OK</code> shadow decoys</span>
+      </div>
+    </section>
 
-  <script>
-    (function () {
-      var lastFlaggedDecoyJson = null;
+  </main>
 
-      function esc(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>NoCopy &middot; Anti-REA Runtime Defense Gateway &middot; Licensed under BSL 1.1</span>
+      <span>Universal Proxy (<code class="inline-code">/proxy/target</code>) &amp; Drop-In <code class="inline-code">NoCopyShieldMiddleware</code></span>
+    </div>
+  </footer>
 
-      // 1. Live Gateway Health Check
-      async function checkHealth() {
-        var dot = document.getElementById('gateway-health-dot');
-        var txt = document.getElementById('gateway-health-text');
-        try {
-          var res = await fetch('/health');
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          var data = await res.json();
-          dot.className = 'w-2 h-2 rounded-full bg-success-text';
-          txt.textContent = 'Gateway Online (v' + (data.version || '0.2.0') + ')';
-        } catch (err) {
-          dot.className = 'w-2 h-2 rounded-full bg-on-error-surface';
-          txt.textContent = 'Gateway Unreachable';
-        }
-      }
-
-      // 2. Console Tab Switcher
-      var tabNames = ['probe', 'poly', 'proxy', 'watermark'];
-      function activateTab(tabName) {
-        tabNames.forEach(function (name) {
-          var panel = document.getElementById('tab-panel-' + name);
-          var btn = document.querySelector('[data-console-tab="' + name + '"]');
-          var active = name === tabName;
-          if (panel) panel.hidden = !active;
-          if (btn) {
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
-            btn.className = active
-              ? 'console-tab px-3 py-1.5 rounded-sm font-label text-label-md bg-primary text-on-primary cursor-pointer transition-colors'
-              : 'console-tab px-3 py-1.5 rounded-sm font-label text-label-md text-surface-muted hover:text-on-surface cursor-pointer transition-colors';
-          }
-        });
-      }
-      document.querySelectorAll('[data-console-tab]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          activateTab(btn.getAttribute('data-console-tab'));
-        });
-      });
-
-      // 3. Navigation Active Indicator, Scroll-Spy & Mobile Drawer
-      function setActiveNav(sectionId) {
-        document.querySelectorAll('[data-nav-link]').forEach(function (other) {
-          var active = other.getAttribute('data-nav-link') === sectionId;
-          if (active) other.setAttribute('aria-current', 'page');
-          else other.removeAttribute('aria-current');
-          other.className = active
-            ? 'nav-link py-5 font-label text-label-lg text-on-ground border-b-2 border-primary transition-colors duration-state-change whitespace-nowrap'
-            : 'nav-link py-5 font-label text-label-lg text-surface-muted border-b-2 border-transparent hover:text-on-ground hover:border-hairline transition-colors duration-state-change whitespace-nowrap';
-        });
-      }
-      document.querySelectorAll('[data-nav-link]').forEach(function (link) {
-        link.addEventListener('click', function () {
-          setActiveNav(link.getAttribute('data-nav-link'));
-        });
-      });
-
-      var mobileBtn = document.getElementById('mobile-menu-btn');
-      var mobileDrawer = document.getElementById('mobile-nav-drawer');
-      if (mobileBtn && mobileDrawer) {
-        mobileBtn.addEventListener('click', function () {
-          var nextHidden = !mobileDrawer.hidden;
-          mobileDrawer.hidden = nextHidden;
-          mobileBtn.setAttribute('aria-expanded', nextHidden ? 'false' : 'true');
-        });
-        mobileDrawer.querySelectorAll('.mobile-nav-item').forEach(function (item) {
-          item.addEventListener('click', function () {
-            mobileDrawer.hidden = true;
-            mobileBtn.setAttribute('aria-expanded', 'false');
-          });
-        });
-      }
-
-      if ('IntersectionObserver' in window) {
-        var spyIds = ['overview', 'about', 'console', 'radar', 'results'];
-        var observer = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting && entry.target.id) {
-              setActiveNav(entry.target.id);
-            }
-          });
-        }, { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 });
-        spyIds.forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el) observer.observe(el);
-        });
-      }
-
-      // 4. Live Spectator Radar & Trace Logs Refresh
-      function tierBadgeHtml(tier) {
-        if (tier === 'shadow') {
-          return '<span class="px-2 py-0.5 rounded-sm bg-error-surface text-on-error-surface font-mono text-[11px] uppercase">shadow</span>';
-        }
-        if (tier === 'watch') {
-          return '<span class="px-2 py-0.5 rounded-sm bg-warn-surface text-on-warn-surface font-mono text-[11px] uppercase">watch</span>';
-        }
-        return '<span class="px-2 py-0.5 rounded-sm bg-success-surface text-success-text font-mono text-[11px] uppercase">clean</span>';
-      }
-
-      function actionBadgeHtml(action) {
-        var cls = 'bg-surface-elevated text-primary-soft';
-        if (action === 'TRAP_TRIGGERED' || action === 'CLIENT_TAMPER_DETECTED') cls = 'bg-error-surface text-on-error-surface';
-        else if (action === 'DECOY_SERVED' || action === 'ARTIFACT_QUARANTINED') cls = 'bg-primary-deep text-primary-soft';
-        else if (action === 'SPECTATOR_WATCH') cls = 'bg-warn-surface text-on-warn-surface';
-        else if (action === 'POLY_MUTATE' || action === 'PASS') cls = 'bg-success-surface text-success-text';
-        return '<span class="px-1.5 py-0.5 rounded-sm font-mono text-[10px] ' + cls + '">' + esc(action) + '</span>';
-      }
-
-      async function refreshRadarAndLogs() {
-        try {
-          var responses = await Promise.all([fetch('/api/spectator/radar'), fetch('/api/logs?limit=25')]);
-          var radar = responses[0].ok ? await responses[0].json() : [];
-          var logs = responses[1].ok ? await responses[1].json() : [];
-
-          var countEl = document.getElementById('radar-count-badge');
-          if (countEl) countEl.textContent = radar.length + (radar.length === 1 ? ' session' : ' sessions');
-
-          var tbody = document.getElementById('radar-table-body');
-          if (tbody) {
-            if (!radar.length) {
-              tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center font-body text-body-sm text-surface-subtle">No sessions recorded yet. Run an Attack Probe or Tamper Simulation above.</td></tr>';
-            } else {
-              tbody.innerHTML = radar.slice(0, 12).map(function (row) {
-                var risk = Number(row.risk_score || 0);
-                var barColor = risk >= 70 ? 'bg-error' : (risk >= 40 ? 'bg-amber-400' : 'bg-success-text');
-                return (
-                  '<tr class="hover:bg-surface-elevated/70 transition-colors">' +
-                    '<td class="px-4 py-2.5 align-top">' +
-                      '<div class="font-mono text-mono-sm text-on-surface">' + esc(row.session_id) + '</div>' +
-                      '<div class="font-body text-[11px] text-surface-subtle">' + esc(row.flag_reason || (row.request_count + ' reqs observed')) + '</div>' +
-                    '</td>' +
-                    '<td class="px-4 py-2.5 align-top">' + tierBadgeHtml(row.spectator_tier) + '</td>' +
-                    '<td class="px-4 py-2.5 align-top">' +
-                      '<div class="flex items-center gap-2">' +
-                        '<div class="w-16 h-1.5 bg-ground rounded-full overflow-hidden border border-hairline">' +
-                          '<div class="h-full ' + barColor + '" style="width:' + Math.min(100, risk) + '%"></div>' +
-                        '</div>' +
-                        '<span class="font-mono text-[11px] text-surface-muted tabular-nums">' + risk + '</span>' +
-                      '</div>' +
-                    '</td>' +
-                    '<td class="px-4 py-2.5 align-top font-mono text-[11px] text-primary-soft">' + esc(row.watermark_id) + '</td>' +
-                  '</tr>'
-                );
-              }).join('');
-            }
-          }
-
-          var logsCountEl = document.getElementById('logs-count-badge');
-          if (logsCountEl) logsCountEl.textContent = logs.length + ' recent events';
-
-          var feed = document.getElementById('trace-logs-feed');
-          if (feed) {
-            if (!logs.length) {
-              feed.innerHTML = '<div class="px-4 py-6 text-center font-body text-body-sm text-surface-subtle">No trace events yet.</div>';
-            } else {
-              feed.innerHTML = logs.map(function (entry) {
-                return (
-                  '<div class="px-4 py-2.5 flex flex-col gap-1 hover:bg-surface-elevated/60">' +
-                    '<div class="flex items-center justify-between gap-2">' +
-                      '<div class="flex items-center gap-2">' +
-                        actionBadgeHtml(entry.action) +
-                        '<span class="font-mono text-[11px] text-surface-muted">' + esc(entry.plane) + '</span>' +
-                      '</div>' +
-                      '<span class="font-mono text-[11px] text-surface-subtle truncate max-w-[140px]">' + esc(entry.session_id) + '</span>' +
-                    '</div>' +
-                    '<div class="font-mono text-[11px] text-on-surface truncate">' + esc(entry.path) + '</div>' +
-                  '</div>'
-                );
-              }).join('');
-            }
-          }
-        } catch (err) {
-          // Non-fatal background refresh error
-        }
-      }
-
-      // 5. Tab 1: Live Before vs. After Attack Probe
-      function renderStageCards(stages, isProtected) {
-        return stages.map(function (s, idx) {
-          var badgeClass = isProtected
-            ? 'bg-primary-deep text-primary-soft border border-primary/50'
-            : 'bg-error-surface text-on-error-surface border border-error/40';
-          return (
-            '<div class="bg-surface border border-hairline rounded p-3 flex flex-col gap-2">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-label text-label-md text-on-surface">' + esc(s.title) + '</span>' +
-                '<span class="px-2 py-0.5 rounded-sm font-mono text-[10px] uppercase ' + badgeClass + '">' + esc(s.status) + '</span>' +
-              '</div>' +
-              '<p class="font-body text-body-sm text-surface-muted">' + esc(s.summary) + '</p>' +
-              '<details ' + (idx === 2 ? 'open' : '') + ' class="text-xs">' +
-                '<summary class="cursor-pointer font-mono text-[11px] text-primary-soft select-none">Inspect JSON Evidence</summary>' +
-                '<pre class="code-scroll mt-2 p-2.5 rounded bg-ground border border-hairline font-mono text-[11px] text-on-surface overflow-x-auto max-h-44">' +
-                  esc(JSON.stringify(s.evidence, null, 2)) +
-                '</pre>' +
-              '</details>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      async function executeLiveProbe() {
-        var targetSelect = document.getElementById('probe-target');
-        var target = targetSelect ? targetSelect.value : 'fixture';
-        var idleEl = document.getElementById('probe-idle');
-        var loadEl = document.getElementById('probe-loading');
-        var errEl = document.getElementById('probe-error');
-        var resEl = document.getElementById('probe-results');
-        var metaEl = document.getElementById('probe-meta');
-
-        activateTab('probe');
-        idleEl.hidden = true;
-        errEl.hidden = true;
-        resEl.hidden = true;
-        loadEl.hidden = false;
-
-        var start = performance.now();
-        try {
-          var res = await fetch('/api/demo/attack?target=' + encodeURIComponent(target), { method: 'POST' });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          var data = await res.json();
-          var elapsed = (performance.now() - start).toFixed(1);
-
-          document.getElementById('probe-unprotected-cards').innerHTML = renderStageCards(data.unprotected, false);
-          document.getElementById('probe-protected-cards').innerHTML = renderStageCards(data.protected, true);
-          if (data.protected && data.protected[2] && data.protected[2].evidence) {
-            lastFlaggedDecoyJson = JSON.stringify(data.protected[2].evidence, null, 2);
-          }
-
-          metaEl.textContent = 'Session: ' + data.session_id + ' | ' + elapsed + ' ms' + (data.live_fallback_used ? ' (Render cold-start fallback)' : '');
-          loadEl.hidden = true;
-          resEl.hidden = false;
-          refreshRadarAndLogs();
-        } catch (err) {
-          loadEl.hidden = true;
-          document.getElementById('probe-error-detail').textContent = 'Probe failed: ' + err.message;
-          errEl.hidden = false;
-        }
-      }
-
-      document.getElementById('run-probe-btn').addEventListener('click', executeLiveProbe);
-      document.getElementById('hero-run-probe-btn').addEventListener('click', function () {
-        var el = document.getElementById('console');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        executeLiveProbe();
-      });
-
-      // 6. Tab 2: Polymorphic API Diff & Decoder
-      document.getElementById('run-poly-btn').addEventListener('click', async function () {
-        var out = document.getElementById('poly-output');
-        out.innerHTML = '<div class="bg-ground border border-hairline rounded p-4 lg:col-span-3 font-mono text-mono-sm text-primary-soft">Fetching two clean sessions...</div>';
-        try {
-          var res = await fetch('/api/demo/polymorphic-compare');
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          var data = await res.json();
-          out.innerHTML =
-            '<div class="bg-ground border border-primary/50 rounded p-3 flex flex-col gap-2">' +
-              '<div class="flex items-center justify-between"><span class="font-label text-label-md text-primary-soft">Session A (Scrambled)</span><span class="font-mono text-[11px] text-surface-subtle">' + esc(data.session_a.session_id) + '</span></div>' +
-              '<pre class="code-scroll font-mono text-[11px] text-on-surface overflow-x-auto max-h-64">' + esc(JSON.stringify(data.session_a.payload, null, 2)) + '</pre>' +
-            '</div>' +
-            '<div class="bg-ground border border-primary/50 rounded p-3 flex flex-col gap-2">' +
-              '<div class="flex items-center justify-between"><span class="font-label text-label-md text-primary-soft">Session B (Disjoint Keys)</span><span class="font-mono text-[11px] text-surface-subtle">' + esc(data.session_b.session_id) + '</span></div>' +
-              '<pre class="code-scroll font-mono text-[11px] text-on-surface overflow-x-auto max-h-64">' + esc(JSON.stringify(data.session_b.payload, null, 2)) + '</pre>' +
-            '</div>' +
-            '<div class="bg-ground border border-success/60 rounded p-3 flex flex-col gap-2">' +
-              '<div class="flex items-center justify-between"><span class="font-label text-label-md text-success-text">Authorized Decoded JSON</span><span class="font-mono text-[11px] text-success-text">Lossless ✓</span></div>' +
-              '<pre class="code-scroll font-mono text-[11px] text-on-surface overflow-x-auto max-h-64">' + esc(JSON.stringify(data.decoded_session_a, null, 2)) + '</pre>' +
-            '</div>';
-          refreshRadarAndLogs();
-        } catch (err) {
-          out.innerHTML = '<div class="bg-error-surface border border-error/50 rounded p-4 lg:col-span-3 text-on-error-surface text-body-sm">Comparison failed: ' + esc(err.message) + '</div>';
-        }
-      });
-
-      // 7. Tab 3: Universal Proxy Target & SSRF Verification + RES Tamper Lab
-      async function loadCurrentTarget() {
-        var box = document.getElementById('proxy-register-result');
-        try {
-          var res = await fetch('/api/targets/current');
-          var data = await res.json();
-          document.getElementById('proxy-frontend-input').value = data.frontend_url || '';
-          document.getElementById('proxy-backend-input').value = data.backend_url || '';
-          box.textContent = JSON.stringify({ active_target: data }, null, 2);
-        } catch (err) {
-          box.textContent = 'Could not load current target.';
-        }
-      }
-
-      document.getElementById('proxy-register-form').addEventListener('submit', async function (e) {
-        e.preventDefault();
-        var box = document.getElementById('proxy-register-result');
-        var fe = document.getElementById('proxy-frontend-input').value.trim();
-        var be = document.getElementById('proxy-backend-input').value.trim();
-        var payload = be ? { frontend_url: fe, backend_url: be } : { frontend_url: fe };
-        try {
-          var res = await fetch('/api/targets/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          var data = await res.json();
-          box.textContent = 'HTTP ' + res.status + '\n' + JSON.stringify(data, null, 2);
-        } catch (err) {
-          box.textContent = 'Error: ' + err.message;
-        }
-      });
-
-      document.getElementById('test-ssrf-btn').addEventListener('click', async function () {
-        var box = document.getElementById('proxy-register-result');
-        var res = await fetch('/api/targets/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ frontend_url: 'http://169.254.169.254/latest/meta-data/' })
-        });
-        var data = await res.json();
-        box.textContent = 'SSRF Guard Response -> HTTP ' + res.status + '\n' + JSON.stringify(data, null, 2);
-      });
-
-      document.getElementById('sim-res-tamper-btn').addEventListener('click', async function () {
-        var box = document.getElementById('res-tamper-result');
-        var sid = 'res-sim-' + Math.random().toString(16).slice(2, 8);
-        box.textContent = 'Sending client tamper beacon for ' + sid + '...';
-        try {
-          var sigRes = await fetch('/api/spectator/signal', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Shield-Session': sid },
-            body: JSON.stringify({ session_id: sid, signal_type: 'res_window_re_detected', path: '/protected/app' })
-          });
-          var sigData = await sigRes.json();
-          var decoyRes = await fetch('/protected/api/snippets', {
-            headers: { 'X-Shield-Session': sid }
-          });
-          var decoyData = await decoyRes.json();
-          lastFlaggedDecoyJson = JSON.stringify(decoyData, null, 2);
-          box.textContent = JSON.stringify({
-            step_1_beacon_recorded: sigData,
-            step_2_subsequent_api_http_status: decoyRes.status,
-            step_3_watermarked_shadow_decoy: decoyData
-          }, null, 2);
-          refreshRadarAndLogs();
-        } catch (err) {
-          box.textContent = 'Simulation failed: ' + err.message;
-        }
-      });
-
-      // 8. Tab 4: Trap-Street Watermark Verifier
-      document.getElementById('load-sample-wm-btn').addEventListener('click', async function () {
-        var input = document.getElementById('watermark-input');
-        if (lastFlaggedDecoyJson) {
-          input.value = lastFlaggedDecoyJson;
-          return;
-        }
-        // Generate a fresh watermarked leak via spectator signal if none exists yet
-        var sid = 'leaker-demo-' + Math.random().toString(16).slice(2, 6);
-        await fetch('/api/spectator/signal', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: sid, signal_type: 'fetch_monkey_patched', path: '/protected/app' })
-        });
-        var decoyRes = await fetch('/protected/api/snippets', { headers: { 'X-Shield-Session': sid } });
-        var decoyData = await decoyRes.json();
-        lastFlaggedDecoyJson = JSON.stringify(decoyData, null, 2);
-        input.value = lastFlaggedDecoyJson;
-        refreshRadarAndLogs();
-      });
-
-      document.getElementById('verify-wm-btn').addEventListener('click', async function () {
-        var input = document.getElementById('watermark-input').value.trim();
-        var out = document.getElementById('watermark-result');
-        if (!input) {
-          out.textContent = 'Paste a JSON payload or click "Load Latest Flagged Leak" first.';
-          return;
-        }
-        var res = await fetch('/api/watermark/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ payload: input })
-        });
-        var data = await res.json();
-        out.textContent = JSON.stringify(data, null, 2);
-      });
-
-      // 9. Radar Refresh & Reset Buttons
-      document.getElementById('refresh-radar-btn').addEventListener('click', refreshRadarAndLogs);
-      document.getElementById('reset-demo-btn').addEventListener('click', async function () {
-        await fetch('/api/sessions/reset', { method: 'POST' });
-        lastFlaggedDecoyJson = null;
-        document.getElementById('probe-results').hidden = true;
-        document.getElementById('probe-error').hidden = true;
-        document.getElementById('probe-idle').hidden = false;
-        document.getElementById('probe-meta').textContent = 'Idle — click Run Live Attack Probe';
-        document.getElementById('watermark-input').value = '';
-        document.getElementById('watermark-result').textContent = 'Awaiting payload verification...';
-        document.getElementById('res-tamper-result').textContent = 'Click "Trigger RES window.__re Tamper" to send a live client integrity beacon to /api/spectator/signal and inspect the subsequent 200 OK watermarked decoy.';
-        refreshRadarAndLogs();
-      });
-
-      // Initial hydration
-      checkHealth();
-      loadCurrentTarget();
-      refreshRadarAndLogs();
-    })();
-  </script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
