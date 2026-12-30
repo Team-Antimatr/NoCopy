@@ -1,0 +1,157 @@
+"""Deterministic Defense Orchestrator (Request -> Analyser -> Blocking triad)."""
+
+from dataclasses import dataclass
+import hashlib
+import json
+import secrets
+from typing import Literal
+
+from fastapi import Request
+from sqlalchemy.orm import Session
+
+from backend.config import SECRET_SALT, SESSION_COOKIE_NAME, SESSION_HEADER_NAME
+from backend.models import SessionRecord, TraceLog
+
+AUTOMATION_UA_MARKERS = (
+    "playwright",
+    "puppeteer",
+    "selenium",
+    "headless",
+    "python-httpx",
+    "curl/",
+    "scrapy",
+    "__re",
+)
+
+
+@dataclass(frozen=True)
+class DefenseDecision:
+    """Output of the deterministic Request -> Analyser -> Blocking pipeline."""
+
+    session: SessionRecord
+    mode: Literal["normal", "deception"]
+    risk_score: int
+    reason: str | None = None
+
+
+def log_trace(
+    db: Session,
+    session_id: str,
+    plane: str,
+    action: str,
+    path: str,
+    details: dict | None = None,
+) -> TraceLog:
+    """Append an immutable trace entry to the audit log."""
+    entry = TraceLog(
+        session_id=session_id,
+        plane=plane,
+        action=action,
+        path=path,
+        details_json=json.dumps(details or {}),
+    )
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+
+def _derive_poly_seed(session_id: str) -> str:
+    return hashlib.sha256(f"{SECRET_SALT}:{session_id}".encode("utf-8")).hexdigest()[:16]
+
+
+def get_or_create_session(
+    db: Session,
+    request: Request,
+    requested_plan: str | None = None,
+) -> SessionRecord:
+    """Resolve or initialize a unified session record from header or cookie."""
+    session_id = (
+        request.headers.get(SESSION_HEADER_NAME)
+        or request.cookies.get(SESSION_COOKIE_NAME)
+        or secrets.token_hex(12)
+    )
+    plan = requested_plan or request.headers.get("X-User-Plan", "free").lower()
+    if plan not in ("free", "pro"):
+        plan = "free"
+
+    record = db.get(SessionRecord, session_id)
+    if record is None:
+        client_ip = request.client.host if request.client else "unknown"
+        user_agent = request.headers.get("user-agent", "")
+        record = SessionRecord(
+            session_id=session_id,
+            ip_address=client_ip,
+            user_agent=user_agent[:512],
+            plan=plan,
+            poly_seed=_derive_poly_seed(session_id),
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+    elif requested_plan and record.plan != plan:
+        record.plan = plan
+        db.commit()
+        db.refresh(record)
+
+    return record
+
+
+def evaluate_request(
+    db: Session,
+    request: Request,
+    plane: str,
+    requested_plan: str | None = None,
+) -> DefenseDecision:
+    """Run deterministic Request -> Analyser -> Blocking triad."""
+    # 1. Request stage
+    session = get_or_create_session(db, request, requested_plan=requested_plan)
+    ua_lower = (request.headers.get("user-agent", "") or "").lower()
+
+    # 2. Analyser stage (deterministic heuristics)
+    risk_delta = 0
+    reasons: list[str] = []
+
+    if session.is_flagged:
+        reasons.append(session.flag_reason or "session_already_flagged")
+
+    if any(marker in ua_lower for marker in AUTOMATION_UA_MARKERS):
+        risk_delta += 40
+        reasons.append("automation_user_agent")
+
+    if request.headers.get("X-RE-Probe") == "1":
+        risk_delta += 60
+        reasons.append("explicit_re_probe_header")
+
+    if risk_delta > 0:
+        session.risk_score = min(100, session.risk_score + risk_delta)
+        if session.risk_score >= 70 and not session.is_flagged:
+            session.is_flagged = True
+            session.flag_reason = ";".join(reasons)
+        db.commit()
+        db.refresh(session)
+
+    # 3. Blocking / Deception stage
+    if session.is_flagged:
+        reason = session.flag_reason or ";".join(reasons) or "flagged_session"
+        log_trace(
+            db,
+            session_id=session.session_id,
+            plane=plane,
+            action="DECOY_SERVED",
+            path=str(request.url.path),
+            details={"risk_score": session.risk_score, "reason": reason},
+        )
+        return DefenseDecision(
+            session=session,
+            mode="deception",
+            risk_score=session.risk_score,
+            reason=reason,
+        )
+
+    return DefenseDecision(
+        session=session,
+        mode="normal",
+        risk_score=session.risk_score,
+        reason=";".join(reasons) if reasons else None,
+    )

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoCopy — Anti-REA Shield Live Attack &amp; Defense Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">Anti-REA Shield</span>
+          <h1 class="text-2xl font-bold tracking-tight">NoCopy Live Attack &amp; Defense Visualizer</h1>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">Watch an automated REA/RES scraper attack <span class="text-amber-300 font-medium">Snipy</span> in real time — Before vs. After NoCopy Gateway.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btn-run-both" onclick="runComparison()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm shadow-lg shadow-indigo-600/20 transition cursor-pointer">
+          Run Live REA Attack (Before vs. After)
+        </button>
+        <button onclick="resetLogs()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm border border-slate-700 transition cursor-pointer">
+          Reset Session
+        </button>
+      </div>
+    </header>
+
+    <!-- Target Selector -->
+    <div class="flex flex-wrap items-center gap-4 bg-slate-900/70 border border-slate-800 rounded-xl p-4 text-sm">
+      <span class="text-slate-400 font-medium">Attack Target:</span>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="radio" name="targetMode" value="fixture" checked class="accent-indigo-500" />
+        <span>Local Snipy Fixture (<code class="text-indigo-300">/unprotected/*</code> vs <code class="text-emerald-300">/protected/*</code>)</span>
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="radio" name="targetMode" value="live" class="accent-indigo-500" />
+        <span>Live Snipy (<code class="text-amber-300">aws2-frontend.vercel.app</code> vs <code class="text-emerald-300">/proxy/snipy</code>)</span>
+      </label>
+    </div>
+
+    <!-- Side-by-Side Comparison -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Left: Unprotected -->
+      <section class="bg-slate-900 border border-rose-500/30 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-5 py-3.5 bg-rose-950/40 border-b border-rose-500/30 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-rose-300">BEFORE: Unprotected Snipy</h2>
+            <p class="text-xs text-rose-200/70">No GhostDOM, static JSON, client-side paywall</p>
+          </div>
+          <span id="badge-unprotected" class="px-2.5 py-1 text-xs rounded-full bg-slate-800 text-slate-300">Idle</span>
+        </div>
+        <div id="steps-unprotected" class="p-5 space-y-3 text-sm flex-1">
+          <p class="text-slate-500 italic">Click "Run Live REA Attack" to watch the scraper extract Snipy...</p>
+        </div>
+      </section>
+
+      <!-- Right: Protected -->
+      <section class="bg-slate-900 border border-emerald-500/30 rounded-xl overflow-hidden flex flex-col">
+        <div class="px-5 py-3.5 bg-emerald-950/40 border-b border-emerald-500/30 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-emerald-300">AFTER: Snipy + NoCopy Shield</h2>
+            <p class="text-xs text-emerald-200/70">GhostDOM Honeypot + Polymorphic API + SDUI Gate</p>
+          </div>
+          <span id="badge-protected" class="px-2.5 py-1 text-xs rounded-full bg-slate-800 text-slate-300">Idle</span>
+        </div>
+        <div id="steps-protected" class="p-5 space-y-3 text-sm flex-1">
+          <p class="text-slate-500 italic">Click "Run Live REA Attack" to watch NoCopy trap &amp; poison the scraper...</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Live Defense Audit Trace -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-5 py-3 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-slate-200 text-sm">Append-Only Defense Audit Trace (<code class="text-indigo-300">/api/logs</code>)</h3>
+        <span id="log-count" class="text-xs text-slate-400">0 events</span>
+      </div>
+      <div class="overflow-x-auto max-h-64">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950/60 text-slate-400 uppercase">
+            <tr>
+              <th class="px-4 py-2">Plane</th>
+              <th class="px-4 py-2">Action</th>
+              <th class="px-4 py-2">Session</th>
+              <th class="px-4 py-2">Path</th>
+              <th class="px-4 py-2">Details</th>
+            </tr>
+          </thead>
+          <tbody id="logs-body" class="divide-y divide-slate-800/70 font-mono"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function renderStepCard(step, isProtected) {
+      const okColor = isProtected
+        ? (step.blocked ? "border-emerald-500/40 bg-emerald-950/20" : "border-amber-500/40 bg-amber-950/20")
+        : "border-rose-500/40 bg-rose-950/20";
+      const tagColor = isProtected
+        ? (step.blocked ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300")
+        : "bg-rose-500/20 text-rose-300";
+
+      return `
+        <div class="border ${okColor} rounded-lg p-3.5 transition-all">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-semibold text-slate-100">${step.title}</span>
+            <span class="px-2 py-0.5 text-[11px] font-mono rounded ${tagColor}">${step.status}</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-2">${step.summary}</p>
+          <pre class="text-[11px] font-mono bg-slate-950/80 border border-slate-800 rounded p-2.5 overflow-x-auto text-slate-300 max-h-36">${escapeHtml(JSON.stringify(step.evidence, null, 2))}</pre>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function refreshLogs() {
+      const res = await fetch("/api/logs?limit=20");
+      const logs = await res.json();
+      document.getElementById("log-count").textContent = `${logs.length} events`;
+      const tbody = document.getElementById("logs-body");
+      tbody.innerHTML = logs.map((l) => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-2 text-indigo-300">${escapeHtml(l.plane)}</td>
+          <td class="px-4 py-2 font-semibold ${l.action === 'TRAP_TRIGGERED' || l.action === 'DECOY_SERVED' ? 'text-emerald-300' : 'text-slate-200'}">${escapeHtml(l.action)}</td>
+          <td class="px-4 py-2 text-slate-400">${escapeHtml(l.session_id)}</td>
+          <td class="px-4 py-2 text-slate-300">${escapeHtml(l.path)}</td>
+          <td class="px-4 py-2 text-slate-400">${escapeHtml(JSON.stringify(l.details))}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function resetLogs() {
+      await fetch("/api/sessions/reset", { method: "POST" });
+      document.getElementById("steps-unprotected").innerHTML = '<p class="text-slate-500 italic">Reset complete. Ready to run.</p>';
+      document.getElementById("steps-protected").innerHTML = '<p class="text-slate-500 italic">Reset complete. Ready to run.</p>';
+      document.getElementById("badge-unprotected").textContent = "Idle";
+      document.getElementById("badge-protected").textContent = "Idle";
+      await refreshLogs();
+    }
+
+    async function runComparison() {
+      const btn = document.getElementById("btn-run-both");
+      btn.disabled = true;
+      btn.textContent = "Running REA Agent...";
+
+      const mode = document.querySelector('input[name="targetMode"]:checked').value;
+      const unpEl = document.getElementById("steps-unprotected");
+      const proEl = document.getElementById("steps-protected");
+      const bUnp = document.getElementById("badge-unprotected");
+      const bPro = document.getElementById("badge-protected");
+
+      unpEl.innerHTML = "";
+      proEl.innerHTML = "";
+      bUnp.textContent = "Scraping...";
+      bPro.textContent = "Defending...";
+
+      const res = await fetch(`/api/demo/attack?target=${mode}`, { method: "POST" });
+      const data = await res.json();
+
+      const maxLen = Math.max(data.unprotected.length, data.protected.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (data.unprotected[i]) {
+          unpEl.insertAdjacentHTML("beforeend", renderStepCard(data.unprotected[i], false));
+        }
+        if (data.protected[i]) {
+          proEl.insertAdjacentHTML("beforeend", renderStepCard(data.protected[i], true));
+        }
+        await sleep(350);
+      }
+
+      bUnp.textContent = "COMPROMISED (Leaked)";
+      bUnp.className = "px-2.5 py-1 text-xs rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      bPro.textContent = "SHIELDED (Trapped & Poisoned)";
+      bPro.className = "px-2.5 py-1 text-xs rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+
+      await refreshLogs();
+      btn.disabled = false;
+      btn.textContent = "Run Live REA Attack (Before vs. After)";
+    }
+
+    refreshLogs();
+  </script>
+</body>
+</html>

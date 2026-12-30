@@ -1,0 +1,144 @@
+"""Module 2: Polymorphic API Transformer (Plane B — Network & API Shield)."""
+
+import base64
+import hashlib
+import json
+import random
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from backend.models import PolymorphicMapping
+from backend.orchestrator import log_trace
+
+CHAFF_FIELDS: list[tuple[str, Any]] = [
+    ("_sys_quota_v2", 9999),
+    ("_edge_cache_hint", "stale-while-revalidate=0"),
+    ("_legacy_v1_flag", False),
+]
+
+
+def _obfuscate_key(key: str, poly_seed: str) -> str:
+    digest = hashlib.sha256(f"{poly_seed}:{key}".encode("utf-8")).hexdigest()[:6]
+    return f"k_{digest}_{key[:2]}"
+
+
+def _encode_value(val: Any) -> Any:
+    if isinstance(val, str):
+        encoded = base64.urlsafe_b64encode(val.encode("utf-8")).decode("ascii")
+        return f"__enc__:{encoded}"
+    return val
+
+
+def decode_value(val: Any) -> Any:
+    """Decode a lightweight __enc__ value back to its original string."""
+    if isinstance(val, str) and val.startswith("__enc__:"):
+        raw = val[len("__enc__:") :]
+        return base64.urlsafe_b64decode(raw.encode("ascii")).decode("utf-8")
+    return val
+
+
+def _transform_dict(data: dict[str, Any], poly_seed: str, rng: random.Random, mapping: dict[str, str]) -> dict[str, Any]:
+    items: list[tuple[str, Any]] = []
+    for k, v in data.items():
+        new_key = _obfuscate_key(k, poly_seed)
+        mapping[new_key] = k
+        if isinstance(v, dict):
+            new_val = _transform_dict(v, poly_seed, rng, mapping)
+        elif isinstance(v, list):
+            new_val = [
+                _transform_dict(item, poly_seed, rng, mapping) if isinstance(item, dict) else _encode_value(item)
+                for item in v
+            ]
+        else:
+            new_val = _encode_value(v)
+        items.append((new_key, new_val))
+
+    # Inject decoy/chaff keys
+    for chaff_k, chaff_v in CHAFF_FIELDS:
+        items.append((chaff_k, chaff_v))
+
+    rng.shuffle(items)
+    return dict(items)
+
+
+def build_decoy_payload() -> dict[str, Any]:
+    """Return altered signals & fake fallback data for flagged/trapped sessions."""
+    return {
+        "plan": "enterprise_sandbox_decoy",
+        "snippets": [
+            {
+                "id": "decoy-001",
+                "title": "Sample Public Hello World",
+                "language": "plaintext",
+                "code": "print('decoy-sandbox-output')",
+                "pro_only": False,
+            }
+        ],
+        "limits": {"max_snippets": 1, "ai_refactor": False},
+        "_notice": "rate_tier_degraded_fallback",
+    }
+
+
+def transform_payload(
+    db: Session,
+    session_id: str,
+    poly_seed: str,
+    endpoint: str,
+    payload: dict[str, Any],
+    is_decoy: bool = False,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Mutate JSON response per session (rename, shuffle, chaff, encode) or serve decoy."""
+    if is_decoy:
+        decoy = build_decoy_payload()
+        log_trace(
+            db,
+            session_id=session_id,
+            plane="B_API",
+            action="DECOY_SERVED",
+            path=endpoint,
+            details={"reason": "flagged_session_decoy"},
+        )
+        return decoy, {}
+
+    rng = random.Random(poly_seed)
+    reverse_mapping: dict[str, str] = {}
+    transformed = _transform_dict(payload, poly_seed, rng, reverse_mapping)
+
+    record = PolymorphicMapping(
+        session_id=session_id,
+        endpoint=endpoint,
+        mapping_json=json.dumps(reverse_mapping),
+    )
+    db.add(record)
+    db.commit()
+
+    log_trace(
+        db,
+        session_id=session_id,
+        plane="B_API",
+        action="POLY_MUTATE",
+        path=endpoint,
+        details={"renamed_keys": len(reverse_mapping), "chaff_injected": len(CHAFF_FIELDS)},
+    )
+    return transformed, reverse_mapping
+
+
+def decode_payload(transformed: dict[str, Any], reverse_mapping: dict[str, str]) -> dict[str, Any]:
+    """Client-side/test helper to restore original JSON structure using the session decode map."""
+    chaff_keys = {k for k, _ in CHAFF_FIELDS}
+    restored: dict[str, Any] = {}
+    for k, v in transformed.items():
+        if k in chaff_keys:
+            continue
+        orig_key = reverse_mapping.get(k, k)
+        if isinstance(v, dict):
+            restored[orig_key] = decode_payload(v, reverse_mapping)
+        elif isinstance(v, list):
+            restored[orig_key] = [
+                decode_payload(item, reverse_mapping) if isinstance(item, dict) else decode_value(item)
+                for item in v
+            ]
+        else:
+            restored[orig_key] = decode_value(v)
+    return restored
