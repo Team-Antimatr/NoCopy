@@ -7,28 +7,32 @@ Deterministic, zero-LLM runtime defense gateway protecting SaaS frontends and AP
 ```text
 NoCopy/
 ├── backend/
-│   ├── config.py              # Settings (DATABASE_URL, session headers, salts)
-│   ├── database.py            # SQLAlchemy engine & session lifecycle
+│   ├── config.py              # Settings (DATABASE_URL, security toggles, salts, target URLs)
+│   ├── database.py            # SQLAlchemy engine (SQLite WAL + busy_timeout) & session lifecycle
 │   ├── models.py              # SessionRecord, TraceLog, PolymorphicMapping
-│   ├── orchestrator.py        # Deterministic Request -> Analyser -> Blocking triad
-│   ├── main.py                # FastAPI app, visual attack API & audit endpoints
-│   ├── middleware.py          # Drop-in NoCopyShieldMiddleware for any FastAPI app
+│   ├── orchestrator.py        # Deterministic Request -> Analyser -> Blocking triad & HMAC entitlements
+│   ├── main.py                # FastAPI app, in-process attack demo, tamper signal & watermark APIs
+│   ├── middleware.py          # Drop-in NoCopyShieldMiddleware preserving upstream headers & cookies
 │   ├── modules/
-│   │   ├── ghostdom.py        # Module 1: GhostDOM & Honeypot Gate (Plane A)
-│   │   ├── polymorphic.py     # Module 2: Polymorphic API Transformer (Plane B)
-│   │   ├── sdui.py            # Module 3: Server-Driven UI Paywall Gate (Plane B)
-│   │   └── spectator.py       # Phase 2: Hidden Spectator & Shadow Deception
+│   │   ├── ghostdom.py        # Module 1: GhostDOM (WCAG-safe), Pre-Load RES Guard & Honeypot Gate
+│   │   ├── polymorphic.py     # Module 2: HMAC Polymorphic API Transformer & Shadow Decoys
+│   │   ├── sdui.py            # Module 3: Server-Driven UI Paywall Gate
+│   │   └── spectator.py       # Phase 2: Hidden Spectator Engine & Trap-Street Watermarking
 │   ├── fixtures/
 │   │   └── snipy.py           # Local Snipy Pro mock (/unprotected/* vs /protected/*)
 │   └── gateway/
 │       ├── snipy_proxy.py     # Snipy-specific reverse-proxy wrapper (/proxy/snipy/*)
-│       └── universal_proxy.py # Generic reverse-proxy for any URL (/proxy/target/*)
+│       └── universal_proxy.py # SSRF-hardened reverse-proxy for any URL (/proxy/target/*)
 ├── frontend/
-│   └── index.html             # Live Before vs. After REA Attack & Defense Console
+│   ├── assets/                # Architecture & REA threat visual assets
+│   └── index.html             # Live Interactive Command Console, Spectator Radar & Trace Feed
 ├── harness/
 │   └── rea_recon.py           # Automated REA-style recon & .txt report generator
 ├── tests/
-│   └── test_backend_mvp.py    # Automated pytest suite for all defense planes
+│   ├── test_backend_mvp.py               # Phase 1 GhostDOM, Polymorphic, Honeypot & SDUI tests
+│   ├── test_spectator_phase2.py          # Phase 2 Hidden Spectator passive escalation tests
+│   ├── test_universal_and_middleware.py  # Universal Proxy & drop-in middleware tests
+│   └── test_security_and_improvements.py # XSS, SSRF, asset passthrough, RES signal & watermark tests
 ├── docs/
 │   ├── Anti-REA-Shield-Architecture.pdf
 │   └── architecture-diagram.png
@@ -43,10 +47,21 @@ NoCopy/
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest tests/test_backend_mvp.py -v
+.\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-- **Live Visual Console:** `http://127.0.0.1:8000/`
+- **Live Interactive Console:** `http://127.0.0.1:8000/`
 - **API Docs (Swagger):** `http://127.0.0.1:8000/docs`
 - **REA Recon CLI:** `.\.venv\Scripts\python.exe -m harness.rea_recon`
+
+## Environment & Security Toggles
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | `sqlite:///./anti_rea.db` | Database connection URL (SQLite automatically enables WAL mode + 5s busy timeout) |
+| `NOCOPY_SECRET_SALT` | `hackmas-2026-nocopy-salt` | HMAC signing secret for polymorphic seeds, Trap-Street watermarks, and entitlement tokens |
+| `NOCOPY_STRICT_ENTITLEMENTS` | `false` | Set `true` in production to reject query/header `?plan=pro` and require signed `X-Entitlement-Token` |
+| `NOCOPY_ALLOW_PRIVATE_TARGETS` | `false` | Keep `false` to block SSRF to loopback, RFC1918, and cloud metadata IPs (`169.254.169.254`) |
+| `NOCOPY_CORS_ORIGINS` | `*` | Comma-separated allowed CORS origins (disables `allow_credentials` automatically when `*`) |
+| `NOCOPY_BASE_URL` | `http://127.0.0.1:8000` | Target base URL for `harness/rea_recon.py` |
