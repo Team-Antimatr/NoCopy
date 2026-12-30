@@ -10,7 +10,7 @@ from typing import Any
 from bs4 import BeautifulSoup
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel, Field
@@ -65,7 +65,8 @@ app.include_router(snipy_router)
 app.include_router(snipy_proxy_router)
 app.include_router(universal_proxy_router)
 
-assets_dir = Path(__file__).resolve().parent.parent / "frontend" / "assets"
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+assets_dir = FRONTEND_DIR / "assets"
 if assets_dir.exists():
     app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
@@ -97,8 +98,28 @@ def _safe_json(resp: httpx.Response, fallback: dict[str, Any] | None = None) -> 
 @app.get("/", response_class=HTMLResponse)
 def demo_console() -> HTMLResponse:
     """Serve the live visual Attack & Defense Console UI."""
-    html_path = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+    html_path = FRONTEND_DIR / "index.html"
     return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+
+
+@app.get("/styles.css")
+def frontend_styles() -> FileResponse:
+    """Serve the zero-build NoCopy stylesheet."""
+    return FileResponse(
+        FRONTEND_DIR / "styles.css",
+        media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/app.js")
+def frontend_script() -> FileResponse:
+    """Serve the zero-build NoCopy client controller."""
+    return FileResponse(
+        FRONTEND_DIR / "app.js",
+        media_type="application/javascript; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.post("/api/demo/attack")
