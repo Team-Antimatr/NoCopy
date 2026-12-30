@@ -150,6 +150,7 @@ def proxy_snipy_stats(
         endpoint=str(request.url.path),
         payload=raw_data,
         is_decoy=is_decoy,
+        watermark_id=decision.watermark_id if decision.tier == "watch" else None,
     )
     headers = {SESSION_HEADER_NAME: decision.session.session_id}
     if not is_decoy and reverse_mapping:
@@ -174,6 +175,7 @@ def proxy_snipy_tokens(
         endpoint=str(request.url.path),
         payload=raw_data,
         is_decoy=is_decoy,
+        watermark_id=decision.watermark_id if decision.tier == "watch" else None,
     )
     headers = {SESSION_HEADER_NAME: decision.session.session_id}
     if not is_decoy and reverse_mapping:

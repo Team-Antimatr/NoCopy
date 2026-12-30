@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import SECRET_SALT, SESSION_COOKIE_NAME, SESSION_HEADER_NAME
 from backend.models import SessionRecord, TraceLog
+from backend.modules.spectator import SpectatorTier, assess_behavior
 
 AUTOMATION_UA_MARKERS = (
     "playwright",
@@ -30,7 +31,9 @@ class DefenseDecision:
 
     session: SessionRecord
     mode: Literal["normal", "deception"]
+    tier: SpectatorTier
     risk_score: int
+    watermark_id: str
     reason: str | None = None
 
 
@@ -108,7 +111,7 @@ def evaluate_request(
     session = get_or_create_session(db, request, requested_plan=requested_plan)
     ua_lower = (request.headers.get("user-agent", "") or "").lower()
 
-    # 2. Analyser stage (deterministic heuristics)
+    # 2. Analyser stage (deterministic heuristics + Hidden Spectator behavioral scoring)
     risk_delta = 0
     reasons: list[str] = []
 
@@ -128,11 +131,14 @@ def evaluate_request(
         if session.risk_score >= 70 and not session.is_flagged:
             session.is_flagged = True
             session.flag_reason = ";".join(reasons)
-        db.commit()
-        db.refresh(session)
 
-    # 3. Blocking / Deception stage
-    if session.is_flagged:
+    assessment = assess_behavior(session, request)
+    reasons.extend(assessment.signals)
+    db.commit()
+    db.refresh(session)
+
+    # 3. Blocking / Shadow Deception stage (never returns 403; keeps scraper unaware)
+    if assessment.tier == "shadow":
         reason = session.flag_reason or ";".join(reasons) or "flagged_session"
         log_trace(
             db,
@@ -140,18 +146,37 @@ def evaluate_request(
             plane=plane,
             action="DECOY_SERVED",
             path=str(request.url.path),
-            details={"risk_score": session.risk_score, "reason": reason},
+            details={"risk_score": session.risk_score, "tier": "shadow", "reason": reason},
         )
         return DefenseDecision(
             session=session,
             mode="deception",
+            tier="shadow",
             risk_score=session.risk_score,
+            watermark_id=assessment.watermark_id,
             reason=reason,
+        )
+
+    if assessment.tier == "watch":
+        log_trace(
+            db,
+            session_id=session.session_id,
+            plane=plane,
+            action="SPECTATOR_WATCH",
+            path=str(request.url.path),
+            details={
+                "risk_score": session.risk_score,
+                "tier": "watch",
+                "watermark_id": assessment.watermark_id,
+                "signals": assessment.signals,
+            },
         )
 
     return DefenseDecision(
         session=session,
         mode="normal",
+        tier=assessment.tier,
         risk_score=session.risk_score,
+        watermark_id=assessment.watermark_id,
         reason=";".join(reasons) if reasons else None,
     )

@@ -87,6 +87,7 @@ def transform_payload(
     endpoint: str,
     payload: dict[str, Any],
     is_decoy: bool = False,
+    watermark_id: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Mutate JSON response per session (rename, shuffle, chaff, encode) or serve decoy."""
     if is_decoy:
@@ -104,6 +105,8 @@ def transform_payload(
     rng = random.Random(poly_seed)
     reverse_mapping: dict[str, str] = {}
     transformed = _transform_dict(payload, poly_seed, rng, reverse_mapping)
+    if watermark_id:
+        transformed["_trace_wm"] = watermark_id
 
     record = PolymorphicMapping(
         session_id=session_id,
@@ -126,7 +129,7 @@ def transform_payload(
 
 def decode_payload(transformed: dict[str, Any], reverse_mapping: dict[str, str]) -> dict[str, Any]:
     """Client-side/test helper to restore original JSON structure using the session decode map."""
-    chaff_keys = {k for k, _ in CHAFF_FIELDS}
+    chaff_keys = {k for k, _ in CHAFF_FIELDS} | {"_trace_wm"}
     restored: dict[str, Any] = {}
     for k, v in transformed.items():
         if k in chaff_keys:

@@ -133,6 +133,7 @@ def protected_snippets(
         endpoint=str(request.url.path),
         payload=SNIPY_DATA,
         is_decoy=is_decoy,
+        watermark_id=decision.watermark_id if decision.tier == "watch" else None,
     )
     headers = {SESSION_HEADER_NAME: decision.session.session_id}
     if not is_decoy and reverse_mapping:

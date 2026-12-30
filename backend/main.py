@@ -17,6 +17,7 @@ from backend.database import get_db, init_db
 from backend.fixtures.snipy import router as snipy_router
 from backend.gateway.snipy_proxy import router as snipy_proxy_router
 from backend.models import PolymorphicMapping, SessionRecord, TraceLog
+from backend.modules.spectator import derive_watermark_id
 
 
 @asynccontextmanager
@@ -191,7 +192,28 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict]:
             "is_flagged": r.is_flagged,
             "flag_reason": r.flag_reason,
             "risk_score": r.risk_score,
+            "spectator_tier": r.spectator_tier,
+            "request_count": r.request_count,
             "user_agent": r.user_agent,
+        }
+        for r in rows
+    ]
+
+
+@app.get("/api/spectator/radar")
+def spectator_radar(db: Session = Depends(get_db)) -> list[dict]:
+    """Return passive Spectator telemetry across all observed sessions."""
+    rows = db.scalars(select(SessionRecord).order_by(SessionRecord.risk_score.desc(), SessionRecord.updated_at.desc())).all()
+    return [
+        {
+            "session_id": r.session_id,
+            "spectator_tier": r.spectator_tier,
+            "risk_score": r.risk_score,
+            "request_count": r.request_count,
+            "is_flagged": r.is_flagged,
+            "flag_reason": r.flag_reason,
+            "watermark_id": derive_watermark_id(r.session_id),
+            "route_history": json.loads(r.route_history_json or "[]"),
         }
         for r in rows
     ]

@@ -24,6 +24,9 @@ class SessionRecord(Base):
     is_flagged: Mapped[bool] = mapped_column(Boolean, default=False)
     flag_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
     risk_score: Mapped[int] = mapped_column(Integer, default=0)
+    spectator_tier: Mapped[str] = mapped_column(String(16), default="clean")  # clean | watch | shadow
+    route_history_json: Mapped[str] = mapped_column(Text, default="[]")
+    request_count: Mapped[int] = mapped_column(Integer, default=0)
     poly_seed: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(
