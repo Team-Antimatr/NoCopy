@@ -12,14 +12,17 @@ NoCopy/
 │   ├── models.py              # SessionRecord, TraceLog, PolymorphicMapping
 │   ├── orchestrator.py        # Deterministic Request -> Analyser -> Blocking triad
 │   ├── main.py                # FastAPI app, visual attack API & audit endpoints
+│   ├── middleware.py          # Drop-in NoCopyShieldMiddleware for any FastAPI app
 │   ├── modules/
 │   │   ├── ghostdom.py        # Module 1: GhostDOM & Honeypot Gate (Plane A)
 │   │   ├── polymorphic.py     # Module 2: Polymorphic API Transformer (Plane B)
-│   │   └── sdui.py            # Module 3: Server-Driven UI Paywall Gate (Plane B)
+│   │   ├── sdui.py            # Module 3: Server-Driven UI Paywall Gate (Plane B)
+│   │   └── spectator.py       # Phase 2: Hidden Spectator & Shadow Deception
 │   ├── fixtures/
 │   │   └── snipy.py           # Local Snipy Pro mock (/unprotected/* vs /protected/*)
 │   └── gateway/
-│       └── snipy_proxy.py     # Live reverse-proxy wrapper for Snipy (/proxy/snipy/*)
+│       ├── snipy_proxy.py     # Snipy-specific reverse-proxy wrapper (/proxy/snipy/*)
+│       └── universal_proxy.py # Generic reverse-proxy for any URL (/proxy/target/*)
 ├── frontend/
 │   └── index.html             # Live Before vs. After REA Attack & Defense Console
 ├── harness/

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db, init_db
 from backend.fixtures.snipy import router as snipy_router
 from backend.gateway.snipy_proxy import router as snipy_proxy_router
+from backend.gateway.universal_proxy import router as universal_proxy_router
 from backend.models import PolymorphicMapping, SessionRecord, TraceLog
 from backend.modules.spectator import derive_watermark_id
 
@@ -44,6 +45,7 @@ app.add_middleware(
 
 app.include_router(snipy_router)
 app.include_router(snipy_proxy_router)
+app.include_router(universal_proxy_router)
 
 
 @app.get("/", response_class=HTMLResponse)
