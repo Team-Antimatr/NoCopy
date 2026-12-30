@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 import httpx
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -46,6 +47,10 @@ app.add_middleware(
 app.include_router(snipy_router)
 app.include_router(snipy_proxy_router)
 app.include_router(universal_proxy_router)
+
+assets_dir = Path(__file__).resolve().parent.parent / "frontend" / "assets"
+if assets_dir.exists():
+    app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
 
 @app.get("/", response_class=HTMLResponse)
