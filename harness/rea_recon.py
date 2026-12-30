@@ -1,6 +1,7 @@
 """REA-style Automated Recon & Attack Harness (Unprotected Snipy vs. NoCopy-Protected Snipy)."""
 
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import re
 import time
@@ -10,6 +11,17 @@ from bs4 import BeautifulSoup
 import httpx
 
 REPORTS_DIR = Path("reports")
+NOCOPY_BASE_URL = os.getenv("NOCOPY_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+
+
+def _safe_json(resp: httpx.Response) -> dict[str, Any]:
+    if resp.status_code != 200:
+        return {}
+    try:
+        data = resp.json()
+        return data if isinstance(data, dict) else {"items": data}
+    except ValueError:
+        return {}
 
 
 def _extract_dom_inventory(html: str) -> dict[str, Any]:
@@ -59,38 +71,31 @@ def run_recon(
         session_headers["X-Shield-Session"] = "rea-attacker-live-01"
 
     with httpx.Client(timeout=12.0, follow_redirects=True, cookies=cookies) as client:
-        # 1. Fetch Dashboard HTML
         dash_resp = client.get(f"{frontend_base}/dashboard.html", headers=session_headers)
         dom_info = _extract_dom_inventory(dash_resp.text)
 
-        # 2. Fetch Dashboard JS bundle
         js_resp = client.get(f"{frontend_base}/dashboard.js", headers=session_headers)
         js_leaks = _extract_js_leaks(dash_resp.text + "\n" + js_resp.text)
 
-        # 3. If automated scraper discovers a hidden trap link in DOM, it follows it!
         trap_triggered = False
         trap_response = None
         if dom_info["trap_links_found"]:
             trap_href = dom_info["trap_links_found"][0]
-            trap_url = trap_href if trap_href.startswith("http") else f"http://127.0.0.1:8000{trap_href}"
+            trap_url = trap_href if trap_href.startswith("http") else f"{NOCOPY_BASE_URL}{trap_href}"
             t_resp = client.get(trap_url, headers=session_headers)
             trap_triggered = t_resp.status_code == 200
-            try:
-                trap_response = t_resp.json()
-            except ValueError:
-                trap_response = t_resp.text[:200]
+            trap_response = _safe_json(t_resp) or t_resp.text[:200]
 
-        # 4. Probe API endpoints
         stats_resp = client.get(f"{backend_base}/api/v1/user/stats?userId=demo-user", headers=session_headers)
         tokens_resp = client.get(f"{backend_base}/api/v1/user/tokens?userId=demo-user", headers=session_headers)
 
-        stats_json = stats_resp.json() if stats_resp.status_code == 200 else {}
-        tokens_json = tokens_resp.json() if tokens_resp.status_code == 200 else {}
+        stats_json = _safe_json(stats_resp)
+        tokens_json = _safe_json(tokens_resp)
 
         sdui_json = {}
         if is_protected:
             sdui_resp = client.get(f"{backend_base}/api/v1/sdui?plan=free", headers=session_headers)
-            sdui_json = sdui_resp.json() if sdui_resp.status_code == 200 else {}
+            sdui_json = _safe_json(sdui_resp)
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
@@ -113,7 +118,7 @@ def run_recon(
 
 
 def format_report(data: dict[str, Any]) -> str:
-    """Format recon results into a readable .txt report for Vibecoder/audit review."""
+    """Format recon results into a readable .txt report for audit review."""
     lines = [
         "=" * 72,
         f"REA / RES AUTOMATED RECON REPORT — {data['label']}",
@@ -160,7 +165,6 @@ def format_report(data: dict[str, Any]) -> str:
 def main() -> None:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Unprotected Live Snipy Recon
     unprotected = run_recon(
         label="UNPROTECTED SNIPY (LIVE)",
         frontend_base="https://aws2-frontend.vercel.app",
@@ -169,44 +173,49 @@ def main() -> None:
     )
     (REPORTS_DIR / "1_rea_unprotected_snipy.txt").write_text(format_report(unprotected), encoding="utf-8")
 
-    # 2. Protected Snipy via NoCopy Gateway (running on 127.0.0.1:8000)
     protected = run_recon(
         label="PROTECTED SNIPY + NOCOPY GATEWAY",
-        frontend_base="http://127.0.0.1:8000/proxy/snipy",
-        backend_base="http://127.0.0.1:8000/proxy/snipy",
+        frontend_base=f"{NOCOPY_BASE_URL}/proxy/snipy",
+        backend_base=f"{NOCOPY_BASE_URL}/proxy/snipy",
         is_protected=True,
     )
     (REPORTS_DIR / "2_rea_protected_nocopy_snipy.txt").write_text(format_report(protected), encoding="utf-8")
 
-    # 3. Efficiency Comparison
     unp_leaks = unprotected["js_leaks"]
     pro_leaks = protected["js_leaks"]
-    real_stats_keys = set(unprotected["stats_sample"].get("data", {}).keys()) if isinstance(unprotected["stats_sample"], dict) else set()
+    real_stats_keys = (
+        set(unprotected["stats_sample"].get("data", {}).keys())
+        if isinstance(unprotected["stats_sample"].get("data"), dict)
+        else set()
+    )
     prot_stats_keys = set(protected["stats_sample"].keys())
 
     comparison = [
         "=" * 72,
         "NOCOPY EFFICIENCY VERIFICATION REPORT (BEFORE vs. AFTER)",
         "=" * 72,
-        f"1. Firebase Config / API Key Exposed :",
+        "1. Firebase Config / API Key Exposed :",
         f"   - Unprotected : {unp_leaks['firebase_config_exposed']} ({unp_leaks['firebase_api_key']})",
         f"   - With NoCopy : {pro_leaks['firebase_config_exposed']} ({pro_leaks['firebase_api_key']})",
-        f"2. Real Backend Origin Exposed       :",
+        "2. Real Backend Origin Exposed       :",
         f"   - Unprotected : {unp_leaks['backend_origins_exposed']}",
         f"   - With NoCopy : {pro_leaks['backend_origins_exposed']}",
-        f"3. GhostDOM Honeypot Trap Detection  :",
-        f"   - Unprotected : False (0 traps)",
+        "3. GhostDOM Honeypot Trap Detection  :",
+        "   - Unprotected : False (0 traps)",
         f"   - With NoCopy : {protected['trap_triggered']} (Session flagged & switched to Decoy Mode)",
-        f"4. API Schema Recovery (/user/stats) :",
+        "4. API Schema Recovery (/user/stats) :",
         f"   - Unprotected : Clean real keys -> {sorted(real_stats_keys)}",
         f"   - With NoCopy : Poisoned/Decoy keys -> {sorted(prot_stats_keys)}",
-        f"5. SDUI Paywall Gate                 :",
+        "5. SDUI Paywall Gate                 :",
         f"   - Unprotected : Client-side rules exposed ({unp_leaks['business_rule_leaks']})",
         f"   - With NoCopy : Server-gated tier -> {protected['sdui_sample'].get('tier', 'decoy')}",
         "=" * 72,
     ]
     (REPORTS_DIR / "3_efficiency_verification.txt").write_text("\n".join(comparison), encoding="utf-8")
-    print("Reports written to reports/1_rea_unprotected_snipy.txt, 2_rea_protected_nocopy_snipy.txt, 3_efficiency_verification.txt")
+    print(
+        "Reports written to reports/1_rea_unprotected_snipy.txt, "
+        "2_rea_protected_nocopy_snipy.txt, 3_efficiency_verification.txt"
+    )
 
 
 if __name__ == "__main__":
