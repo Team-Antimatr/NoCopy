@@ -218,3 +218,26 @@ def test_strict_entitlement_tokens_prevent_query_param_paywall_bypass(monkeypatc
         assert pro_resp.status_code == 200
         assert pro_resp.json()["tier"] == "pro"
         assert pro_resp.json()["features"]["ai_refactor"] is True
+
+
+def test_zero_build_frontend_assets_served_cleanly():
+    with TestClient(app) as client:
+        index_resp = client.get("/")
+        assert index_resp.status_code == 200
+        assert "text/html" in index_resp.headers["content-type"]
+        assert 'href="/styles.css"' in index_resp.text
+        assert 'src="/app.js"' in index_resp.text
+        assert "rea-attack-preview.png" not in index_resp.text
+        assert "nocopy-migration-flow.png" not in index_resp.text
+        assert "cdn.tailwindcss.com" not in index_resp.text
+
+        css_resp = client.get("/styles.css")
+        assert css_resp.status_code == 200
+        assert "text/css" in css_resp.headers["content-type"]
+        assert "color-scheme: dark;" in css_resp.text
+
+        js_resp = client.get("/app.js")
+        assert js_resp.status_code == 200
+        assert "javascript" in js_resp.headers["content-type"]
+        assert "DIAGRAM_DETAILS" in js_resp.text
+
