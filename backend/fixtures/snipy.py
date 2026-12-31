@@ -1,17 +1,23 @@
 """Snipy Pro Mock: Unprotected ('Before') vs. Anti-REA Shield Protected ('After')."""
 
 import json
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.config import SESSION_COOKIE_NAME, SESSION_HEADER_NAME
+from backend.config import EXPOSE_DECODE_MAP_HEADER, SESSION_COOKIE_NAME, SESSION_HEADER_NAME
 from backend.database import get_db
 from backend.models import SessionRecord
 from backend.modules.ghostdom import transform_html, trigger_honeypot
-from backend.modules.polymorphic import transform_payload
-from backend.modules.sdui import build_sdui_payload
+from backend.modules.polymorphic import (
+    extract_schema_keys,
+    issue_decoder_nonce,
+    transform_payload,
+)
+from backend.modules.sdui import build_sdui_payload, default_sdui_engine
 from backend.orchestrator import (
     evaluate_request,
     get_or_create_session,
@@ -20,6 +26,14 @@ from backend.orchestrator import (
 )
 
 router = APIRouter()
+
+
+class SDUIActionRequest(BaseModel):
+    """Server-side SDUI action invocation payload (zero proprietary logic on client)."""
+
+    action_token: str = Field(..., min_length=6, max_length=128)
+    inputs: dict[str, Any] = Field(default_factory=dict)
+
 
 SNIPY_DATA = {
     "app": "Snipy Pro",
@@ -42,6 +56,8 @@ SNIPY_DATA = {
     ],
     "limits": {"max_snippets": 5, "ai_refactor": False},
 }
+
+_SNIPY_KNOWN_KEYS = extract_schema_keys(SNIPY_DATA)
 
 UNPROTECTED_HTML = """<!DOCTYPE html>
 <html lang="en">
@@ -101,12 +117,24 @@ def protected_app(
     plan: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Serve GhostDOM-hardened HTML with stripped testids and invisible honeypot traps."""
+    """Serve GhostDOM-hardened HTML with stripped testids, continuous guard, compiled decoder & honeypots."""
     decision = evaluate_request(db, request, plane="A_DOM", requested_plan=plan)
+    decoder_url: str | None = None
+    if decision.mode != "deception":
+        nonce = issue_decoder_nonce(
+            db,
+            session_id=decision.session.session_id,
+            composite_key=decision.session.composite_key,
+            known_keys=_SNIPY_KNOWN_KEYS,
+            api_prefix="/protected/api/",
+        )
+        decoder_url = f"/api/shield/decoder.js?n={nonce}"
+
     hardened_html, stripped_count = transform_html(
         PROTECTED_HTML_BASE,
         session_id=decision.session.session_id,
         is_decoy=(decision.mode == "deception"),
+        decoder_script_url=decoder_url,
     )
     log_trace(
         db,
@@ -128,7 +156,7 @@ def protected_snippets(
     plan: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """Serve Polymorphic API JSON (or altered decoy data if session is flagged)."""
+    """Serve Polymorphic API JSON (zero X-Shield-Decode-Map header; watermarked decoy when flagged)."""
     decision = evaluate_request(db, request, plane="B_API", requested_plan=plan)
     is_decoy = decision.mode == "deception"
     payload, reverse_mapping = transform_payload(
@@ -140,9 +168,11 @@ def protected_snippets(
         is_decoy=is_decoy,
         watermark_id=decision.watermark_id if decision.tier in ("watch", "shadow") else None,
     )
-    headers = {SESSION_HEADER_NAME: decision.session.session_id}
-    if not is_decoy and reverse_mapping:
-        headers["X-Shield-Decode-Map"] = json.dumps(reverse_mapping)
+    headers = {SESSION_HEADER_NAME: decision.session.session_id, "Cache-Control": "private, no-store"}
+    if not is_decoy:
+        headers["X-Shield-Poly"] = "1"
+        if EXPOSE_DECODE_MAP_HEADER and reverse_mapping:
+            headers["X-Shield-Decode-Map"] = json.dumps(reverse_mapping)
     resp = JSONResponse(content=payload, headers=headers)
     resp.set_cookie(SESSION_COOKIE_NAME, decision.session.session_id, httponly=True, samesite="lax")
     return resp
@@ -162,9 +192,35 @@ def protected_sdui(
         plan=decision.session.plan,
         path=str(request.url.path),
         is_decoy=(decision.mode == "deception"),
+        watermark_id=decision.watermark_id if decision.tier in ("watch", "shadow") else None,
     )
     resp = JSONResponse(
         content=sdui_payload,
+        headers={SESSION_HEADER_NAME: decision.session.session_id},
+    )
+    resp.set_cookie(SESSION_COOKIE_NAME, decision.session.session_id, httponly=True, samesite="lax")
+    return resp
+
+
+@router.post("/protected/api/sdui/action")
+def protected_sdui_action(
+    body: SDUIActionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Execute proprietary pricing/entitlement/Pro workflows strictly on the server."""
+    decision = evaluate_request(db, request, plane="SDUI")
+    result = default_sdui_engine.execute(
+        db,
+        session=decision.session,
+        action_token=body.action_token,
+        inputs=body.inputs,
+        path=str(request.url.path),
+        is_decoy=(decision.mode == "deception"),
+        watermark_id=decision.watermark_id if decision.tier in ("watch", "shadow") else None,
+    )
+    resp = JSONResponse(
+        content=result,
         headers={SESSION_HEADER_NAME: decision.session.session_id},
     )
     resp.set_cookie(SESSION_COOKIE_NAME, decision.session.session_id, httponly=True, samesite="lax")
@@ -178,13 +234,19 @@ def honeypot_trap(
     sid: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """Invisible honeypot endpoint: flags the session across Plane A & Plane B."""
+    """Invisible honeypot endpoint: flags the session & composite profile across Plane A & Plane B."""
     clean_sid = sanitize_session_id(sid)
     session = db.get(SessionRecord, clean_sid) if clean_sid else None
     if session is None:
         session = get_or_create_session(db, request)
 
-    decoy = trigger_honeypot(db, session=session, trap_name=trap_name, path=str(request.url.path))
+    decoy = trigger_honeypot(
+        db,
+        session=session,
+        trap_name=trap_name,
+        path=str(request.url.path),
+        request=request,
+    )
     return JSONResponse(
         content=decoy,
         headers={SESSION_HEADER_NAME: session.session_id},
