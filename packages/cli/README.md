@@ -3,7 +3,7 @@
 Local-first CLI and CI gate that audits **Next.js (App Router / Pages), Vite, React, and Web API** repositories against automated AI reverse-engineering (`morluto/rea`, `alextnetto/res`), logged-off API scraping (*Meta v. Bright Data*), and DTSA / EU Trade Secrets "reasonable measures" readiness.
 
 - **Zero-Source-Retention:** Runs 100% locally with **zero runtime npm dependencies** and zero network egress. Your source code never leaves your machine or CI runner.
-- **6-Dimension Exposure Profile (`D1`–`D6`):** Reports anchored ratings (`CRITICAL`, `HIGH`, `MODERATE`, `LOW`) and an **Estimated AI Attacker Effort Band** (`< 1 hour`, `1–3 days`, `1–4 weeks`, `3–12+ months`) instead of arbitrary single scores.
+- **6-Dimension Exposure Profile (`D1`–`D6`):** Reports anchored ratings (`CRITICAL`, `HIGH`, `MODERATE`, `LOW`) and an empirical **Automated Extraction Posture** (`Automated < 1 hr extraction` → `Blocked (manual rebuild required)`) instead of arbitrary single scores.
 - **Multiple Output Formats:** ANSI dark-violet terminal report, self-contained executive **HTML** audit report (`--html`), **SARIF 2.1.0** for GitHub Code Scanning (`--sarif`), **Markdown** PR comments (`--markdown`), and structured **JSON** (`--json`).
 
 ## Usage
