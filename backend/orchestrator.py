@@ -1,5 +1,6 @@
 """Deterministic Defense Orchestrator (Request -> Analyser -> Blocking triad) with Composite Risk Binding."""
 
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -8,6 +9,7 @@ import ipaddress
 import json
 import re
 import secrets
+import time
 from typing import Literal
 
 from fastapi import Request
@@ -15,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import (
     COMPOSITE_RISK_TTL_SECONDS,
+    ENTITLEMENT_TOKEN_TTL_SECONDS,
     SECRET_SALT,
     SESSION_COOKIE_NAME,
     SESSION_HEADER_NAME,
@@ -26,6 +29,7 @@ from backend.modules.spectator import (
     SpectatorTier,
     assess_behavior,
     assess_composite_behavior,
+    derive_watermark_id,
     flag_client_tamper,
 )
 
@@ -42,6 +46,28 @@ AUTOMATION_UA_MARKERS = (
 
 _SAFE_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _AUTH_COOKIE_HINT_KEYS = ("session", "sessionid", "auth", "token", "jwt", "access_token")
+_RATE_LIMIT_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+def check_sliding_rate_limit(bucket: str, key: str, limit_per_minute: int) -> tuple[bool, int]:
+    """In-memory 60-second sliding-window limiter for public demo & target-registration routes."""
+    if limit_per_minute <= 0:
+        return True, 0
+    now_ts = time.monotonic()
+    cutoff = now_ts - 60.0
+    dq = _RATE_LIMIT_BUCKETS[f"{bucket}:{key}"]
+    while dq and dq[0] <= cutoff:
+        dq.popleft()
+    if len(dq) >= limit_per_minute:
+        retry_after = max(1, int(60.0 - (now_ts - dq[0])))
+        return False, retry_after
+    dq.append(now_ts)
+    return True, 0
+
+
+def reset_rate_limits() -> None:
+    """Clear in-memory rate-limit windows (used on operator reset and test cleanup)."""
+    _RATE_LIMIT_BUCKETS.clear()
 
 
 @dataclass(frozen=True)
@@ -224,25 +250,44 @@ def sync_composite_risk(
         profile.updated_at = now
 
 
-def sign_entitlement_token(session_id: str, plan: str) -> str:
-    """Create a deterministic HMAC-SHA256 entitlement token binding plan to session_id."""
+def sign_entitlement_token(
+    session_id: str,
+    plan: str,
+    ttl_seconds: int = ENTITLEMENT_TOKEN_TTL_SECONDS,
+    now_ts: int | None = None,
+) -> str:
+    """Create an expiring HMAC-SHA256 entitlement token binding plan to session_id."""
     normalized_plan = "pro" if plan == "pro" else "free"
+    base_ts = int(time.time()) if now_ts is None else int(now_ts)
+    exp_ts = base_ts + max(1, int(ttl_seconds))
     sig = hmac.new(
         SECRET_SALT.encode("utf-8"),
-        f"entitlement:{session_id}:{normalized_plan}".encode("utf-8"),
+        f"entitlement:{session_id}:{normalized_plan}:{exp_ts}".encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()[:32]
-    return f"{normalized_plan}.{sig}"
+    return f"{normalized_plan}.{exp_ts}.{sig}"
 
 
-def verify_entitlement_token(token: str | None, session_id: str) -> str | None:
-    """Verify an HMAC-signed server entitlement token and return the verified plan or None."""
-    if not token or "." not in token:
+def verify_entitlement_token(
+    token: str | None,
+    session_id: str,
+    now_ts: int | None = None,
+) -> str | None:
+    """Verify an expiring HMAC-signed server entitlement token and return the verified plan or None."""
+    if not token or token.count(".") != 2:
         return None
-    plan_part, sig_part = token.split(".", 1)
-    if plan_part not in ("free", "pro"):
+    plan_part, exp_raw, sig_part = token.split(".", 2)
+    if plan_part not in ("free", "pro") or not exp_raw.isdigit():
         return None
-    expected = sign_entitlement_token(session_id, plan_part).split(".", 1)[1]
+    exp_ts = int(exp_raw)
+    current_ts = int(time.time()) if now_ts is None else int(now_ts)
+    if current_ts > exp_ts:
+        return None
+    expected = hmac.new(
+        SECRET_SALT.encode("utf-8"),
+        f"entitlement:{session_id}:{plan_part}:{exp_ts}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
     if hmac.compare_digest(sig_part, expected):
         return plan_part
     return None
@@ -315,6 +360,7 @@ def get_or_create_session(
             account_key=account_key,
             plan=plan,
             poly_seed=_derive_poly_seed(session_id),
+            watermark_id=derive_watermark_id(session_id),
         )
         db.add(record)
         db.commit()
@@ -323,6 +369,9 @@ def get_or_create_session(
         changed = False
         if not record.composite_key:
             record.composite_key = client_key
+            changed = True
+        if not record.watermark_id:
+            record.watermark_id = derive_watermark_id(session_id)
             changed = True
         if account_key and record.account_key != account_key:
             record.account_key = account_key
@@ -401,22 +450,42 @@ def evaluate_request(
     ua_lower = (request.headers.get("user-agent", "") or "").lower()
 
     # Inherit risk from composite profiles so cookie/header rotation or IP hopping on one account cannot reset score.
+    # For authenticated users behind shared corporate/campus /24 NATs, cap subnet-only inheritance to 'watch' (55)
+    # so one anonymous scraper cannot poison unrelated logged-in accounts on the same NAT.
     reasons: list[str] = []
-    profiles: list[ClientRiskProfile] = [_get_or_create_profile(db, client_key, "client", now)]
-    if account_key:
-        profiles.append(_get_or_create_profile(db, account_key, "account", now))
+    client_profile = _get_or_create_profile(db, client_key, "client", now)
+    account_profile = _get_or_create_profile(db, account_key, "account", now) if account_key else None
+    profiles: list[ClientRiskProfile] = [client_profile]
+    if account_profile is not None:
+        profiles.append(account_profile)
 
-    for profile in profiles:
-        if profile.risk_score > session.risk_score:
-            session.risk_score = profile.risk_score
-        if profile.is_flagged and not session.is_flagged:
+    if account_profile is not None:
+        if account_profile.risk_score > session.risk_score:
+            session.risk_score = account_profile.risk_score
+        if account_profile.is_flagged and not session.is_flagged:
             session.is_flagged = True
-            inherited_reason = f"composite_risk_inherited:{profile.flag_reason or profile.profile_type}"
+            inherited_reason = f"composite_risk_inherited:{account_profile.flag_reason or 'account'}"
+            session.flag_reason = inherited_reason
+            reasons.append(inherited_reason)
+        if not account_profile.is_flagged and (client_profile.risk_score > 0 or client_profile.is_flagged):
+            nat_watch_cap = min(55, client_profile.risk_score)
+            if nat_watch_cap > session.risk_score:
+                session.risk_score = nat_watch_cap
+                reasons.append("shared_nat_subnet_watch")
+    else:
+        if client_profile.risk_score > session.risk_score:
+            session.risk_score = client_profile.risk_score
+        if client_profile.is_flagged and not session.is_flagged:
+            session.is_flagged = True
+            inherited_reason = f"composite_risk_inherited:{client_profile.flag_reason or 'client'}"
             session.flag_reason = inherited_reason
             reasons.append(inherited_reason)
 
+    # Score cross-session behavioral sweeps on the authenticated account profile when present,
+    # otherwise on the client subnet/UA profile, preventing shared /24 NAT false positives.
+    behavior_profiles = [account_profile] if account_profile is not None else [client_profile]
     comp_delta = 0
-    for profile in profiles:
+    for profile in behavior_profiles:
         p_delta, p_signals = assess_composite_behavior(
             profile,
             path=str(request.url.path),
