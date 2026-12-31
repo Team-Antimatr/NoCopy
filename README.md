@@ -57,7 +57,7 @@ NoCopy/
 
 ## 2. Solution
 
-You can never make a website 100% invisible—but you **can** make it so confusing, risky, and expensive for AI cloners that they give up (see [docs/NoCopy.pdf](docs/NoCopy.pdf)):
+You can never make a website 100% invisible—but you **can** make it so confusing, risky, and expensive for AI cloners that they give up (see [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf)):
 
 1. **Hidden Traps (GhostDOM & Honeypot Gate):** We place invisible buttons and links in your website that real humans never see or click. AI bots reading your code get caught by these traps instantly—we spot them, flag them, and keep real users safe.
 2. **Always-Changing Data (Polymorphic API):** Instead of sending the same predictable data format every time, our shield scrambles field names, shuffles their order, and mixes in harmless fake fields. AI bots cannot figure out your real structure.
