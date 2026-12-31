@@ -272,10 +272,10 @@
                 '<td>' +
                   '<div class="risk-meter">' +
                     '<div class="risk-track"><div class="risk-fill ' + fillCls + '" style="width:' + Math.min(100, risk) + '%"></div></div>' +
-                    '<span class="mono" style="font-size:11.5px; color:var(--text-secondary);">' + risk + '</span>' +
+                    '<span class="mono" style="font-size:11.5px; color:var(--text-muted, #b8accf);">' + risk + '</span>' +
                   '</div>' +
                 '</td>' +
-                '<td class="mono" style="font-size:11.5px; color:var(--accent-soft);">' + esc(row.watermark_id) + '</td>' +
+                '<td class="mono" style="font-size:11.5px; color:var(--accent-violet, #9d4edd);">' + esc(row.watermark_id) + '</td>' +
               '</tr>'
             );
           }).join('');
@@ -543,18 +543,25 @@
   var refreshBtn = document.getElementById('refresh-radar-btn');
   if (refreshBtn) refreshBtn.addEventListener('click', refreshRadarAndLogs);
 
-  var resetBtn = document.getElementById('reset-demo-btn');
+  var resetBtn = document.getElementById('reset-session-btn') || document.getElementById('reset-demo-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', async function () {
       await fetch('/api/sessions/reset', { method: 'POST' });
       lastFlaggedDecoyJson = null;
-      document.getElementById('probe-results').hidden = true;
-      document.getElementById('probe-error').hidden = true;
-      document.getElementById('probe-idle').hidden = false;
-      document.getElementById('probe-meta').textContent = 'Idle · ready to run';
-      document.getElementById('watermark-input').value = '';
-      document.getElementById('watermark-result').textContent = 'Awaiting payload verification…';
-      document.getElementById('res-tamper-result').textContent = 'Click "Trigger RES window.__re Tamper" to post a live client integrity beacon and inspect the subsequent 200 OK watermarked decoy.';
+      var probeRes = document.getElementById('probe-results');
+      var probeErr = document.getElementById('probe-error');
+      var probeIdle = document.getElementById('probe-idle');
+      var probeMeta = document.getElementById('probe-meta');
+      var wmInput = document.getElementById('watermark-input');
+      var wmResult = document.getElementById('watermark-result');
+      var resTamper = document.getElementById('res-tamper-result');
+      if (probeRes) probeRes.hidden = true;
+      if (probeErr) probeErr.hidden = true;
+      if (probeIdle) probeIdle.hidden = false;
+      if (probeMeta) probeMeta.textContent = 'Ready';
+      if (wmInput) wmInput.value = '';
+      if (wmResult) wmResult.textContent = 'Awaiting payload verification…';
+      if (resTamper) resTamper.textContent = 'Click "Trigger RES window.__re Tamper" to post a live client integrity beacon and inspect the subsequent 200 OK watermarked decoy.';
       refreshRadarAndLogs();
     });
   }
