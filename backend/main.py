@@ -1,14 +1,17 @@
 """Anti-REA Shield (NoCopy) — FastAPI Defense Gateway & Audit API."""
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+import hmac
 import json
+import logging
 from pathlib import Path
 import re
 import secrets
 from typing import Any
 
 from bs4 import BeautifulSoup
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -17,8 +20,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.config import CORS_ALLOW_ORIGINS, SESSION_COOKIE_NAME, SESSION_HEADER_NAME
-from backend.database import get_db, init_db
+from backend.config import (
+    ADMIN_TOKEN,
+    CORS_ALLOW_ORIGINS,
+    DEMO_RATE_LIMIT_PER_MIN,
+    REQUIRE_ADMIN_AUTH,
+    SECRET_SALT,
+    SESSION_COOKIE_NAME,
+    SESSION_HEADER_NAME,
+)
+from backend.database import SessionLocal, get_db, init_db
 from backend.fixtures.snipy import router as snipy_router
 from backend.gateway.snipy_proxy import (
     FALLBACK_SNIPY_STATS,
@@ -38,27 +49,88 @@ from backend.models import (
 from backend.modules.polymorphic import consume_and_compile_decoder_js, decode_for_session
 from backend.modules.spectator import derive_watermark_id
 from backend.orchestrator import (
+    check_sliding_rate_limit,
     derive_composite_keys,
     extract_client_ip,
     get_or_create_session,
     record_client_integrity_signal,
+    reset_rate_limits,
     sanitize_session_id,
 )
+
+logger = logging.getLogger("nocopy")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Ensure database tables exist on startup."""
+    """Ensure database tables exist on startup and warn on default secrets in hardened mode."""
     init_db()
+    if (ADMIN_TOKEN or REQUIRE_ADMIN_AUTH) and SECRET_SALT == "hackmas-2026-nocopy-salt":
+        logger.warning("NOCOPY_SECRET_SALT is using the default value; set a unique secret in production.")
     yield
 
 
 app = FastAPI(
     title="Anti-REA Shield (NoCopy) Gateway",
-    version="0.3.0",
+    version="0.3.1",
     description="Deterministic GhostDOM, Continuous RES Guard, Composite Risk Binding, Compiled Polymorphic API & SDUI Defense Gateway",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def _security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    return response
+
+
+def _is_admin_auth_enforced() -> bool:
+    return bool(ADMIN_TOKEN) or REQUIRE_ADMIN_AUTH
+
+
+def _verify_admin_token(request: Request) -> bool:
+    if not ADMIN_TOKEN:
+        return False
+    provided = (request.headers.get("x-shield-admin-token") or "").strip()
+    if not provided:
+        auth = (request.headers.get("authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            provided = auth[7:].strip()
+    if not provided:
+        return False
+    return hmac.compare_digest(provided, ADMIN_TOKEN)
+
+
+def _require_admin(request: Request) -> None:
+    if not _is_admin_auth_enforced():
+        return
+    if not _verify_admin_token(request):
+        raise HTTPException(
+            status_code=403,
+            detail="Admin authentication required via X-Shield-Admin-Token.",
+        )
+
+
+def _enforce_demo_rate_limit(request: Request, bucket: str) -> None:
+    client_ip = extract_client_ip(request)
+    allowed, retry_after = check_sliding_rate_limit(bucket, client_ip, DEMO_RATE_LIMIT_PER_MIN)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Demo rate limit exceeded. Please wait before retrying.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+def _prune_stale_nonces() -> None:
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=5)
+    with SessionLocal() as db:
+        db.execute(delete(DecoderNonce).where(DecoderNonce.created_at < cutoff))
+        db.commit()
 
 # Never combine wildcard '*' origin with allow_credentials=True
 _use_wildcard_cors = CORS_ALLOW_ORIGINS == ["*"]
@@ -132,8 +204,10 @@ def frontend_script() -> FileResponse:
 
 
 @app.post("/api/demo/attack")
-async def run_visual_attack(target: str = Query(default="fixture")) -> dict[str, Any]:
+async def run_visual_attack(request: Request, target: str = Query(default="fixture")) -> dict[str, Any]:
     """Execute a live Before vs. After REA recon sequence in-process (isolated synthetic attacker IP)."""
+    _enforce_demo_rate_limit(request, bucket="demo_attack")
+    _prune_stale_nonces()
     # Isolate simulated attacker IP (RFC 5737 TEST-NET-2) so console probes never poison the operator's IP profile
     synthetic_attacker_ip = f"198.51.100.{secrets.randbelow(250) + 1}"
     headers = {
@@ -289,8 +363,9 @@ def serve_compiled_decoder(
 
 
 @app.get("/api/demo/polymorphic-compare")
-async def compare_polymorphic_sessions(db: Session = Depends(get_db)) -> dict[str, Any]:
+async def compare_polymorphic_sessions(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Fetch /protected/api/snippets across two clean sessions to verify per-session mutation & zero wire decode map."""
+    _enforce_demo_rate_limit(request, bucket="demo_compare")
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
         "Accept-Language": "en-US,en;q=0.9",
@@ -338,6 +413,7 @@ def ingest_client_integrity_signal(
                 account_key=account_key,
                 plan="free",
                 poly_seed=secrets.token_hex(8),
+                watermark_id=derive_watermark_id(clean_sid),
             )
             db.add(session)
             db.commit()
@@ -365,30 +441,29 @@ def ingest_client_integrity_signal(
 @app.post("/api/watermark/verify")
 def verify_trap_street_watermark(
     req: WatermarkVerifyRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Extract a Trap-Street watermark token from a leaked payload and attribute the source session."""
+    """Extract a Trap-Street watermark token from a leaked payload and attribute the source session via indexed lookup."""
+    _require_admin(request)
     matches = sorted(set(re.findall(r"wm_[0-9a-f]{10}", req.payload)))
     if not matches:
         return {"matched": False, "watermarks_found": [], "attributed_sessions": []}
 
-    sessions = db.scalars(select(SessionRecord)).all()
-    wm_to_sessions: dict[str, list[dict[str, Any]]] = {}
-    for s in sessions:
-        wm = derive_watermark_id(s.session_id)
-        if wm in matches:
-            wm_to_sessions.setdefault(wm, []).append(
-                {
-                    "session_id": s.session_id,
-                    "watermark_id": wm,
-                    "spectator_tier": s.spectator_tier,
-                    "risk_score": s.risk_score,
-                    "flag_reason": s.flag_reason,
-                    "request_count": s.request_count,
-                }
-            )
-
-    attributed = [item for group in wm_to_sessions.values() for item in group]
+    matched_rows = db.scalars(
+        select(SessionRecord).where(SessionRecord.watermark_id.in_(matches))
+    ).all()
+    attributed = [
+        {
+            "session_id": s.session_id,
+            "watermark_id": s.watermark_id or derive_watermark_id(s.session_id),
+            "spectator_tier": s.spectator_tier,
+            "risk_score": s.risk_score,
+            "flag_reason": s.flag_reason,
+            "request_count": s.request_count,
+        }
+        for s in matched_rows
+    ]
     return {
         "matched": bool(attributed),
         "watermarks_found": matches,
@@ -399,16 +474,18 @@ def verify_trap_street_watermark(
 @app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     """Liveness check."""
-    return {"status": "ok", "service": "anti-rea-shield", "version": "0.3.0"}
+    return {"status": "ok", "service": "anti-rea-shield", "version": "0.3.1"}
 
 
 @app.get("/api/logs")
 def list_logs(
+    request: Request,
     limit: int = Query(default=50, ge=1, le=200),
     session_id: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    """Return recent append-only defense trace logs."""
+    """Return recent append-only defense trace logs (admin-gated when NOCOPY_ADMIN_TOKEN is set)."""
+    _require_admin(request)
     stmt = select(TraceLog).order_by(TraceLog.id.desc()).limit(limit)
     if session_id:
         stmt = stmt.where(TraceLog.session_id == session_id)
@@ -428,9 +505,10 @@ def list_logs(
 
 
 @app.get("/api/sessions")
-def list_sessions(db: Session = Depends(get_db)) -> list[dict]:
-    """Return active defense sessions and their flag/risk status."""
-    rows = db.scalars(select(SessionRecord).order_by(SessionRecord.updated_at.desc())).all()
+def list_sessions(request: Request, db: Session = Depends(get_db)) -> list[dict]:
+    """Return active defense sessions and their flag/risk status (admin-gated when configured)."""
+    _require_admin(request)
+    rows = db.scalars(select(SessionRecord).order_by(SessionRecord.updated_at.desc()).limit(200)).all()
     return [
         {
             "session_id": r.session_id,
@@ -447,10 +525,35 @@ def list_sessions(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @app.get("/api/spectator/radar")
-def spectator_radar(db: Session = Depends(get_db)) -> list[dict]:
-    """Return passive Spectator telemetry across all observed sessions."""
+def spectator_radar(request: Request, db: Session = Depends(get_db)) -> list[dict]:
+    """Return Spectator telemetry (public visitors receive redacted demo-scoped rows when admin auth is active)."""
+    is_privileged = (not _is_admin_auth_enforced()) or _verify_admin_token(request)
+    if is_privileged:
+        rows = db.scalars(
+            select(SessionRecord)
+            .order_by(SessionRecord.risk_score.desc(), SessionRecord.updated_at.desc())
+            .limit(200)
+        ).all()
+        return [
+            {
+                "session_id": r.session_id,
+                "spectator_tier": r.spectator_tier,
+                "risk_score": r.risk_score,
+                "request_count": r.request_count,
+                "is_flagged": r.is_flagged,
+                "flag_reason": r.flag_reason,
+                "watermark_id": r.watermark_id or derive_watermark_id(r.session_id),
+                "composite_key": r.composite_key[:16] if r.composite_key else "",
+                "route_history": json.loads(r.route_history_json or "[]"),
+            }
+            for r in rows
+        ]
+
     rows = db.scalars(
-        select(SessionRecord).order_by(SessionRecord.risk_score.desc(), SessionRecord.updated_at.desc())
+        select(SessionRecord)
+        .where(SessionRecord.session_id.like("visual-rea-%"))
+        .order_by(SessionRecord.updated_at.desc())
+        .limit(20)
     ).all()
     return [
         {
@@ -460,17 +563,18 @@ def spectator_radar(db: Session = Depends(get_db)) -> list[dict]:
             "request_count": r.request_count,
             "is_flagged": r.is_flagged,
             "flag_reason": r.flag_reason,
-            "watermark_id": derive_watermark_id(r.session_id),
-            "composite_key": r.composite_key[:16] if r.composite_key else "",
-            "route_history": json.loads(r.route_history_json or "[]"),
+            "watermark_id": r.watermark_id or derive_watermark_id(r.session_id),
+            "composite_key": "",
+            "route_history": [],
         }
         for r in rows
     ]
 
 
 @app.post("/api/sessions/reset")
-def reset_demo_state(db: Session = Depends(get_db)) -> dict[str, str]:
-    """Clear sessions, composite risk profiles, proxy targets, decoder nonces, and trace logs."""
+def reset_demo_state(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Clear sessions, composite risk profiles, proxy targets, decoder nonces, and trace logs (admin-only in prod)."""
+    _require_admin(request)
     db.execute(delete(TraceLog))
     db.execute(delete(PolymorphicMapping))
     db.execute(delete(DecoderNonce))
@@ -478,4 +582,5 @@ def reset_demo_state(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(delete(ClientRiskProfile))
     db.execute(delete(SessionRecord))
     db.commit()
+    reset_rate_limits()
     return {"status": "reset"}
