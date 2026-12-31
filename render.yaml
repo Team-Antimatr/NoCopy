@@ -11,3 +11,11 @@ services:
         generateValue: true
       - key: NOCOPY_ADMIN_TOKEN
         generateValue: true
+      - key: NOCOPY_REQUIRE_ADMIN_AUTH
+        value: "true"
+      - key: NOCOPY_STRICT_ENTITLEMENTS
+        value: "true"
+      - key: NOCOPY_CORS_ORIGINS
+        value: "https://nocopy-hkqt.onrender.com"
+      - key: NOCOPY_DEMO_RATE_LIMIT_PER_MIN
+        value: "30"
