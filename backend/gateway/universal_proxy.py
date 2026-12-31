@@ -2,6 +2,7 @@
 session-scoped target isolation, root-relative asset rewriting, and auth/status fidelity.
 """
 
+import asyncio
 import hmac
 import inspect
 import ipaddress
@@ -21,7 +22,9 @@ from sqlalchemy.orm import Session
 from backend.config import (
     ADMIN_TOKEN,
     ALLOW_PRIVATE_PROXY_TARGETS,
+    DEMO_RATE_LIMIT_PER_MIN,
     EXPOSE_DECODE_MAP_HEADER,
+    MAX_UPSTREAM_BODY_BYTES,
     SESSION_COOKIE_NAME,
     SESSION_HEADER_NAME,
     TARGET_BACKEND_URL,
@@ -38,8 +41,10 @@ from backend.modules.polymorphic import (
     transform_payload,
 )
 from backend.orchestrator import (
+    check_sliding_rate_limit,
     derive_composite_keys,
     evaluate_request,
+    extract_client_ip,
     get_or_create_session,
     log_trace,
     sanitize_session_id,
@@ -385,7 +390,30 @@ def _apply_preserved_upstream_headers(
             target_resp.headers[key] = val
 
 
-def _fetch_upstream(
+async def _read_bounded_response(resp: httpx.Response, max_bytes: int) -> httpx.Response | None:
+    """Read a streamed httpx response enforcing a hard byte cap to protect proxy memory."""
+    cl_raw = resp.headers.get("content-length")
+    if cl_raw and cl_raw.isdigit() and int(cl_raw) > max_bytes:
+        return None
+    buf = bytearray()
+    async for chunk in resp.aiter_bytes():
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            return None
+    clean_headers = [
+        (k, v)
+        for k, v in resp.headers.multi_items()
+        if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+    ]
+    return httpx.Response(
+        status_code=resp.status_code,
+        headers=clean_headers,
+        content=bytes(buf),
+        request=resp.request,
+    )
+
+
+async def _fetch_upstream(
     url: str,
     method: str = "GET",
     body: bytes | None = None,
@@ -393,7 +421,7 @@ def _fetch_upstream(
     headers: dict[str, str] | None = None,
 ) -> httpx.Response | None:
     try:
-        validate_target_url(url, resolve_dns=True)
+        await asyncio.to_thread(validate_target_url, url, True)
     except HTTPException:
         return None
 
@@ -402,44 +430,46 @@ def _fetch_upstream(
         req_headers["Content-Type"] = content_type
 
     try:
-        with httpx.Client(timeout=10.0, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
             current_url = url
-            resp = client.request(method, current_url, content=body, headers=req_headers)
-            # Validate every redirect hop manually (up to 3 hops) to block redirect-based SSRF
-            for _ in range(3):
-                if not (resp.is_redirect and resp.headers.get("location")):
-                    break
-                next_url = (
-                    str(resp.next_request.url)
-                    if resp.next_request
-                    else urljoin(current_url, resp.headers["location"])
-                )
-                try:
-                    validate_target_url(next_url, resolve_dns=True)
-                except HTTPException:
-                    return None
-                current_url = next_url
-                resp = client.request(method, current_url, content=body, headers=req_headers)
-            return resp
+            for hop in range(4):
+                async with client.stream(method, current_url, content=body, headers=req_headers) as resp:
+                    if resp.is_redirect and resp.headers.get("location") and hop < 3:
+                        next_url = (
+                            str(resp.next_request.url)
+                            if resp.next_request
+                            else urljoin(current_url, resp.headers["location"])
+                        )
+                        try:
+                            await asyncio.to_thread(validate_target_url, next_url, True)
+                        except HTTPException:
+                            return None
+                        current_url = next_url
+                        continue
+                    return await _read_bounded_response(resp, MAX_UPSTREAM_BODY_BYTES)
+            return None
     except httpx.HTTPError:
         return None
 
 
-def _invoke_fetch_upstream(
+async def _invoke_fetch_upstream(
     url: str,
     method: str,
     body: bytes | None,
     content_type: str | None,
     headers: dict[str, str],
 ) -> httpx.Response | None:
-    """Invoke _fetch_upstream while remaining compatible with monkeypatched test doubles."""
+    """Invoke _fetch_upstream while remaining compatible with async and monkeypatched sync doubles."""
     params = inspect.signature(_fetch_upstream).parameters
     kwargs: dict[str, object] = {"method": method, "body": body}
     if "content_type" in params and content_type:
         kwargs["content_type"] = content_type
     if "headers" in params:
         kwargs["headers"] = headers
-    return _fetch_upstream(url, **kwargs)
+    result = _fetch_upstream(url, **kwargs)
+    if inspect.isawaitable(result):
+        return await result
+    return result
 
 
 @router.get("/api/targets/current")
@@ -458,6 +488,14 @@ def register_target(
     db: Session = Depends(get_db),
 ) -> JSONResponse:
     """Register a validated public upstream target (session-scoped by default; global requires admin token)."""
+    client_ip = extract_client_ip(request)
+    allowed, retry_after = check_sliding_rate_limit("targets_register", client_ip, DEMO_RATE_LIMIT_PER_MIN)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded for target registration. Retry shortly.",
+            headers={"Retry-After": str(retry_after)},
+        )
     frontend = validate_target_url(str(cfg.frontend_url), resolve_dns=True)
     backend = validate_target_url(str(cfg.backend_url), resolve_dns=True) if cfg.backend_url else frontend
     known_keys = sorted({str(k).strip()[:128] for k in cfg.known_keys if str(k).strip()})
@@ -617,7 +655,7 @@ async def universal_proxy(
     req_ct = request.headers.get("content-type")
     fwd_headers = _build_upstream_headers(request, upstream_base)
 
-    upstream_resp = _invoke_fetch_upstream(
+    upstream_resp = await _invoke_fetch_upstream(
         url=upstream_url,
         method=request.method,
         body=body_bytes,
