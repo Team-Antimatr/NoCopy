@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import (
     EXPOSE_DECODE_MAP_HEADER,
+    MAX_UPSTREAM_BODY_BYTES,
     SESSION_COOKIE_NAME,
     SESSION_HEADER_NAME,
     TARGET_BACKEND_URL,
@@ -88,24 +89,29 @@ def _sanitize_client_leaks(html_or_js: str) -> str:
     return cleaned
 
 
-def _fetch_upstream_html(path: str) -> str:
+async def _fetch_upstream_html(path: str) -> str:
     url = f"{SNIPY_FRONTEND_ORIGIN}{path}"
     try:
-        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
-            resp = client.get(url)
-            if resp.status_code == 200:
-                return resp.text
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+            async with client.stream("GET", url) as resp:
+                if resp.status_code == 200:
+                    buf = bytearray()
+                    async for chunk in resp.aiter_bytes():
+                        buf.extend(chunk)
+                        if len(buf) > MAX_UPSTREAM_BODY_BYTES:
+                            return "<html><body><h1>Snipy Proxy Fallback</h1></body></html>"
+                    return buf.decode("utf-8", errors="replace")
     except httpx.HTTPError:
         pass
     return "<html><body><h1>Snipy Proxy Fallback</h1></body></html>"
 
 
-def _fetch_upstream_json(path: str, params: dict[str, str], fallback: dict) -> dict:
+async def _fetch_upstream_json(path: str, params: dict[str, str], fallback: dict) -> dict:
     url = f"{SNIPY_BACKEND_ORIGIN}{path}"
     try:
-        with httpx.Client(timeout=6.0) as client:
-            resp = client.get(url, params=params)
-            if resp.status_code == 200:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.get(url, params=params)
+            if resp.status_code == 200 and len(resp.content) <= MAX_UPSTREAM_BODY_BYTES:
                 data = resp.json()
                 if isinstance(data, dict):
                     return data
@@ -117,7 +123,7 @@ def _fetch_upstream_json(path: str, params: dict[str, str], fallback: dict) -> d
 @router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
 @router.get("/dashboard.html", response_class=HTMLResponse)
-def proxy_snipy_page(
+async def proxy_snipy_page(
     request: Request,
     plan: str | None = Query(default=None),
     db: Session = Depends(get_db),
@@ -125,7 +131,7 @@ def proxy_snipy_page(
     """Proxy Snipy frontend HTML through GhostDOM, continuous guard, compiled decoder & Honeypot Gate."""
     decision = evaluate_request(db, request, plane="A_DOM", requested_plan=plan)
     upstream_path = "/dashboard.html" if "dashboard" in request.url.path else "/"
-    raw_html = _fetch_upstream_html(upstream_path)
+    raw_html = await _fetch_upstream_html(upstream_path)
     sanitized = _sanitize_client_leaks(raw_html)
 
     decoder_url: str | None = None
@@ -161,7 +167,7 @@ def proxy_snipy_page(
 
 
 @router.get("/dashboard.js")
-def proxy_snipy_js(request: Request, db: Session = Depends(get_db)) -> PlainTextResponse:
+async def proxy_snipy_js(request: Request, db: Session = Depends(get_db)) -> PlainTextResponse:
     """Proxy Snipy dashboard.js with secrets sanitized (serves decoy JS stub to shadow sessions)."""
     decision = evaluate_request(db, request, plane="A_DOM")
     if decision.mode == "deception":
@@ -173,7 +179,7 @@ def proxy_snipy_js(request: Request, db: Session = Depends(get_db)) -> PlainText
         resp.set_cookie(SESSION_COOKIE_NAME, decision.session.session_id, httponly=True, samesite="lax")
         return resp
 
-    raw_js = _fetch_upstream_html("/dashboard.js")
+    raw_js = await _fetch_upstream_html("/dashboard.js")
     sanitized_js = _sanitize_client_leaks(raw_js)
     resp = PlainTextResponse(
         content=sanitized_js,
@@ -189,7 +195,7 @@ def proxy_snipy_js(request: Request, db: Session = Depends(get_db)) -> PlainText
 
 
 @router.get("/api/v1/user/stats")
-def proxy_snipy_stats(
+async def proxy_snipy_stats(
     request: Request,
     userId: str = Query(default="demo-user", max_length=128),
     db: Session = Depends(get_db),
@@ -197,7 +203,7 @@ def proxy_snipy_stats(
     """Proxy Snipy /api/v1/user/stats through Polymorphic API Transformer (no wire decode header)."""
     decision = evaluate_request(db, request, plane="B_API")
     is_decoy = decision.mode == "deception"
-    raw_data = _fetch_upstream_json("/api/v1/user/stats", {"userId": userId}, FALLBACK_SNIPY_STATS)
+    raw_data = await _fetch_upstream_json("/api/v1/user/stats", {"userId": userId}, FALLBACK_SNIPY_STATS)
     transformed, reverse_mapping = transform_payload(
         db,
         session_id=decision.session.session_id,
@@ -218,7 +224,7 @@ def proxy_snipy_stats(
 
 
 @router.get("/api/v1/user/tokens")
-def proxy_snipy_tokens(
+async def proxy_snipy_tokens(
     request: Request,
     userId: str = Query(default="demo-user", max_length=128),
     db: Session = Depends(get_db),
@@ -226,7 +232,7 @@ def proxy_snipy_tokens(
     """Proxy Snipy /api/v1/user/tokens through Polymorphic API Transformer (no wire decode header)."""
     decision = evaluate_request(db, request, plane="B_API")
     is_decoy = decision.mode == "deception"
-    raw_data = _fetch_upstream_json("/api/v1/user/tokens", {"userId": userId}, FALLBACK_SNIPY_TOKENS)
+    raw_data = await _fetch_upstream_json("/api/v1/user/tokens", {"userId": userId}, FALLBACK_SNIPY_TOKENS)
     transformed, reverse_mapping = transform_payload(
         db,
         session_id=decision.session.session_id,
