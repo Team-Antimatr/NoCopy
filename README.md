@@ -57,13 +57,12 @@ NoCopy/
 
 ## 2. Solution
 
-NoCopy unifies **Plane A (DOM & Browser Trap)** and **Plane B (API & Paywall Shield)** behind a single deterministic `Request -> Analyser -> Blocking` orchestrator (`v0.3.0`):
+Instead of making an impossible promise to stop all reverse engineering, **NoCopy** acts as a fast, deterministic runtime shield and deception proxy built around **four simple pillars** (see [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf)):
 
-- **GhostDOM & Continuous Client Guard (`ghostdom.py`):** Strips QA/scraping selectors (`data-testid`, `data-cy`, `data-qa`, `data-pendo-id`) while preserving WCAG `aria-*` semantics. Injects invisible CSS-hidden honeypot traps (`/__trap/*`), a live `window.__re` setter trap, `#__re-out` `MutationObserver`, prototype/CDP checks, and untrusted click sensors.
-- **Polymorphic API & Single-Use Compiled Decoder (`polymorphic.py`):** Renames JSON keys via session-bound HMAC-SHA256 digests, shuffles key order, injects chaff fields, and encrypts string values with a per-session XOR cipher. Never leaks `X-Shield-Decode-Map` headers—browsers receive a **single-use compiled JS decoder** (`/api/shield/decoder.js?n=...`) burned on first fetch.
-- **Server-Driven UI & Action Engine (`sdui.py`):** Evaluates entitlements (`free` vs `pro`) strictly server-side using HMAC-signed `X-Entitlement-Token` headers and executes proprietary workflows behind `SDUIEngine` (`POST /protected/api/sdui/action`).
-- **Composite Hidden Spectator & Shadow Deception (`spectator.py`, `orchestrator.py`):** Passively scores burst cadence, sequential enumeration, JS bundle sweeps, and client tamper beacons across `ClientRiskProfile` keys (IP subnet + TLS/JA3 + UA + Account) so rotating cookies/headers cannot reset risk. Escalates scrapers silently (`clean` → `watch` → `shadow`) and serves `200 OK` watermarked (`wm_*`) decoy payloads and stubbed JS.
-- **SSRF-Hardened Universal Proxy (`universal_proxy.py`):** Protects any deployed web app + API with session-scoped target registration, DNS-rebinding SSRF checks, HTML/CSS asset rewriting, and auth/status fidelity.
+1. **GhostDOM & Honeypot Gate:** Places invisible buttons and links in your HTML that real human users never see or click, but AI scrapers reading raw code inevitably trigger—immediately flagging the session and removing predictable QA tags (`data-testid`, `data-cy`).
+2. **Polymorphic API (Stops Network Sniffers):** Scrambles JSON response keys per session, shuffles key order, mixes in harmless fake fields, and masks values—so automated API schema mappers break while real user browsers decode everything seamlessly.
+3. **Server-Driven UI (SDUI) Paywall Gate:** Eliminates client-side `if (user.plan === "pro")` checks. Paid features and business rules stay strictly on the server so inspecting the frontend JS bundle reveals zero unlocked Pro logic.
+4. **Hidden Spectator & Altered Signals (Silent Deception):** Watches for scraping behavior passively in the background without slowing down real users. When a scraper is caught, NoCopy does **not** show a `403` error—it silently returns realistic fake fallback data (`200 OK`) with invisible watermarks so bots never know they were poisoned.
 
 ---
 
