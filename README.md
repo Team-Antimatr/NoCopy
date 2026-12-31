@@ -1,119 +1,172 @@
-# NoCopy 
+# NoCopy
 
-> **Deterministic, zero-LLM runtime defense gateway protecting SaaS frontends, APIs, and paid workflows against AI-assisted reverse engineering (`morluto/rea`, `alextnetto/res`, DOM/API scrapers).**
+FastAPI reverse-proxy and drop-in middleware that degrades automated AI reverse-engineering (`morluto/rea`, `alextnetto/res`, and scripted DOM/API scrapers) without adding CAPTCHAs or 403 walls for normal users.
 
----
+## The Problem
 
-## 1. Repo Description
+Agentic reverse-engineering toolkits combine headless browsers, CDP network capture, and JS bundle analysis to harvest DOM selectors (`data-testid`, `data-sentry-component`), client-side paywall flags, hardcoded config objects, and clean JSON API contracts in minutes. Traditional WAFs either miss real-Chrome sessions or return `403`/`429` errors that immediately signal the scraper to rotate proxies and headers.
 
-Modern AI reverse-engineering frameworks (`REA`, `RES`) wire LLMs into browser automation and module unbundlers to harvest DOM selectors, hardcoded client configs, JSON API schemas, and client-side paywall rules in seconds—turning weeks of startup engineering into a 30-minute clone.
+## How It Works
 
-**NoCopy** sits in front of your web app and APIs as a fast, deterministic Python/FastAPI shield. Instead of alerting scrapers with `403 Forbidden` or slowing down real users with CAPTCHAs, it strips predictable DOM hooks, scrambles API contracts per session, locks paid logic server-side, and silently routes detected scrapers into watermarked `200 OK` **Shadow Deception**.
+![NoCopy architecture](docs/architecture-diagram.png)
 
-### Project Structure
+Every request runs through a deterministic Python pipeline (no LLM in the hot path):
 
-```text
-NoCopy/
-├── backend/
-│   ├── config.py              # Settings (DATABASE_URL, admin token, composite TTL, security toggles)
-│   ├── database.py            # SQLAlchemy engine (SQLite WAL + busy_timeout + additive migrations)
-│   ├── models.py              # SessionRecord, ClientRiskProfile, ProxyTargetRecord, DecoderNonce, TraceLog
-│   ├── orchestrator.py        # Deterministic Request -> Analyser -> Blocking triad & composite risk binding
-│   ├── main.py                # FastAPI app, compiled decoder endpoint, attack demo, tamper & watermark APIs
-│   ├── middleware.py          # Contract-safe NoCopyShieldMiddleware (compatible & polymorphic modes)
-│   ├── modules/
-│   │   ├── ghostdom.py        # Module 1: GhostDOM (WCAG-safe), continuous RES/#__re-out guard & honeypots
-│   │   ├── polymorphic.py     # Module 2: HMAC keys, session-XOR values & single-use compiled JS decoder
-│   │   ├── sdui.py            # Module 3: Server-Driven UI Paywall Gate & Server-Side Action Engine
-│   │   └── spectator.py       # Phase 2+: Composite IP/UA/Account risk, enumeration & bundle sweep scoring
-│   ├── fixtures/
-│   │   └── snipy.py           # Local Snipy Pro mock (/unprotected/* vs /protected/* + SDUI actions)
-│   └── gateway/
-│       ├── snipy_proxy.py     # Snipy-specific reverse-proxy wrapper (/proxy/snipy/*)
-│       └── universal_proxy.py # Session-scoped, DNS-SSRF-hardened proxy with HTML/CSS asset rewriting
-├── frontend/
-│   ├── index.html             # Responsive Figma-matched landing UI & live FastAPI Attack Console
-│   ├── styles.css             # Dark-mode design system (Google Sans Flex & Source Code Pro)
-│   ├── app.js                 # Vanilla JS console controller & live Spectator Radar polling
-│   └── assets/                # Custom architecture & showcase graphics
-├── harness/
-│   └── rea_recon.py           # Automated REA-style recon & .txt report generator
-├── tests/
-│   ├── test_backend_mvp.py               # Phase 1 GhostDOM, Polymorphic, Honeypot & SDUI tests
-│   ├── test_spectator_phase2.py          # Phase 2 Hidden Spectator passive escalation tests
-│   ├── test_universal_and_middleware.py  # Universal Proxy & drop-in middleware tests
-│   └── test_security_and_improvements.py # Hardening, composite risk, DNS SSRF, rewriting & SDUI action tests
-├── docs/
-│   ├── Anti-REA-Shield-Architecture.pdf
-│   └── architecture-diagram.png
-├── AGENTS.md                  # AI Coding Agent integration & Anti-REA security rules
-├── LICENSE                    # Business Source License 1.1 (BUSL-1.1)
-├── render.yaml                # One-click Render deployment blueprint
-├── requirements.txt
-└── README.md
+- **GhostDOM & Continuous Client Guard:** Strips QA and telemetry selectors (`data-testid`, `data-cy`, `data-pendo-id`, Sentry tags) while preserving `aria-*` attributes. Injects an invisible honeypot container and a `<head>` guard using a `window.__re` setter trap, a `MutationObserver` watching for RES `#__re-out` DOM dumps, prototype checks (`fetch`, `XHR`, `Response.prototype`, `WebSocket`), and passive click sensors.
+- **Polymorphic API & Compiled Decoder:** Renames JSON keys with per-session HMAC digests, XOR-encodes string values with a session-derived key, and mixes in chaff fields. Plaintext decode maps are never sent in HTTP headers (`X-Shield-Decode-Map` is off by default); browser apps load a single-use compiled JS decoder closure (`/api/shield/decoder.js?n=...`) that burns its nonce on first read.
+- **Server-Driven UI & Action Execution:** Keeps entitlements, pricing formulas, and gated workflows on the server (`backend/modules/sdui.py`). Clients receive opaque blocks and HMAC-signed session-bound action tokens instead of client-side feature flags.
+- **Composite Spectator & Shadow Deception:** Scores cadence, sequential ID enumeration (`/products/1..7`), JS bundle sweeps, and client tamper beacons across composite keys (`IPv4 /24` or `IPv6 /48` subnet + TLS/JA3/UA + optional `Authorization` account hash) so rotating cookies cannot reset risk. Flagged sessions stay on `200 OK` and silently receive watermarked decoy JSON (`_trace_wm`) and sandbox JS stubs.
+
+## Before vs. After (Real Output)
+
+Captured locally against the bundled Snipy fixture (`uvicorn backend.main:app --port 8000`):
+
+```bash
+# 1. Unprotected endpoint exposes raw production keys and data
+curl -s http://127.0.0.1:8000/unprotected/api/snippets
 ```
 
----
+```json
+{
+  "app": "Snipy Pro",
+  "plan": "free",
+  "snippets": [
+    {
+      "id": "snip-101",
+      "title": "FastAPI JWT Dependency",
+      "language": "python",
+      "pro_only": false
+    }
+  ],
+  "limits": { "max_snippets": 5, "ai_refactor": false }
+}
+```
 
-## 2. Solution
+```bash
+# 2. Protected clean session: scrambled HMAC keys, session-XOR values, no X-Shield-Decode-Map header
+curl -i -s -H "X-Shield-Session: demo-clean-01" \
+  -H "Accept-Language: en-US,en;q=0.9" \
+  http://127.0.0.1:8000/protected/api/snippets
+```
 
-You can never make a website 100% invisible—but you **can** make it so confusing, risky, and expensive for AI cloners that they give up (see [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf)):
+```http
+HTTP/1.1 200 OK
+x-shield-session: demo-clean-01
+x-shield-poly: 1
+cache-control: private, no-store
+```
 
-1. **Hidden Traps (GhostDOM & Honeypot Gate):** We place invisible buttons and links in your website that real humans never see or click. AI bots reading your code get caught by these traps instantly—we spot them, flag them, and keep real users safe.
-2. **Always-Changing Data (Polymorphic API):** Instead of sending the same predictable data format every time, our shield scrambles field names, shuffles their order, and mixes in harmless fake fields. AI bots cannot figure out your real structure.
-3. **Server-Locked Paid Features (SDUI Wrapper):** We keep all `"Pro"` checks and business rules safely on your server—never in the user's browser. Even if someone copies your website files, they cannot unlock or clone your paid features.
-4. **Hidden Spectator & Decoy Mode:** Normal users never notice this. When an AI scraper gets caught in a trap or exhibits bot behavior, we quietly switch them to realistic fake data (`200 OK`) with invisible watermarks—wasting the attacker's time and AI budget without alerting them.
+```json
+{
+  "k_24904fb3": { "k_8805a4fa": false, "k_bb1fdd76": 5 },
+  "k_706a2d86": "v_5a66:POKuaQ==",
+  "_sys_quota_v2": 9999,
+  "_legacy_v1_flag": false,
+  "k_a35cdd30": "v_5a66:Cf6ifPOHFikj",
+  "_edge_cache_hint": "stale-while-revalidate=0",
+  "k_01faee8e": [
+    {
+      "k_996543a1": "v_5a66:Kf6ifKeWdmo=",
+      "k_bc8b4b7b": "v_5a66:Kum_ZOXJ",
+      "k_46d0e400": false
+    }
+  ]
+}
+```
 
----
+```bash
+# 3. Same client hits the hidden trap link, then queries the API again -> silent 200 OK watermarked decoy
+curl -s "http://127.0.0.1:8000/protected/__trap/export-schema?sid=demo-clean-01" > /dev/null
+curl -s -H "X-Shield-Session: demo-clean-01" http://127.0.0.1:8000/protected/api/snippets
+```
 
-## 3. Availability
+```json
+{
+  "plan": "enterprise_sandbox_decoy",
+  "snippets": [
+    {
+      "id": "decoy-001",
+      "title": "Sample Public Hello World",
+      "language": "plaintext",
+      "code": "print('decoy-sandbox-output')",
+      "pro_only": false
+    }
+  ],
+  "limits": { "max_snippets": 1, "ai_refactor": false },
+  "_notice": "rate_tier_degraded_fallback",
+  "_trace_wm": "wm_38d7331d51"
+}
+```
 
-NoCopy is available in **3 ways**:
+Rotating `X-Shield-Session` or dropping cookies from the same IP/UA still inherits the shadow tier via `client_risk_profiles`, and `POST /api/watermark/verify` traces `wm_38d7331d51` back to `demo-clean-01`.
 
-### A. Live Cloud Service (Render)
-- **Live Demo & Console:** [https://nocopy-hkqt.onrender.com/](https://nocopy-hkqt.onrender.com/)
-- **Interactive Swagger API Docs:** [https://nocopy-hkqt.onrender.com/docs](https://nocopy-hkqt.onrender.com/docs)
-- **Universal Proxy:** Register any target via `POST /api/targets/register` and test through `/proxy/target`
-- **Live Telemetry:** `GET /api/spectator/radar` & `GET /api/logs`
+## Live Demo
 
-### B. Open-Source Self-Host & Drop-in Middleware
-Run locally or deploy to Render via `render.yaml`:
+- **Console UI:** https://nocopy-hkqt.onrender.com/
+- **OpenAPI / Swagger:** https://nocopy-hkqt.onrender.com/docs
+- **Universal Proxy:** Register a session-scoped target at `POST /api/targets/register` and browse via `/proxy/target`
+- **Spectator Telemetry:** `GET /api/spectator/radar` and `GET /api/logs`
+
+## Quickstart
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest tests/ -v
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-Or add 1-line protection to any existing Python/FastAPI backend:
-```python
-from backend.middleware import NoCopyShieldMiddleware
-app.add_middleware(NoCopyShieldMiddleware, exclude_paths={"/health", "/docs", "/openapi.json"})
+
+Run the automated recon comparison script against a running server:
+
+```powershell
+.\.venv\Scripts\python.exe -m harness.rea_recon
 ```
 
-#### Environment & Security Toggles
+### Drop-in FastAPI Middleware
+
+`NoCopyShieldMiddleware` defaults to `api_mode="compatible"` so existing frontends keep working without changes while still getting GhostDOM, continuous client tamper handling (`/__shield/signal`), composite risk scoring, honeypots (`/__trap/*`), and shadow decoys. Pass `api_mode="polymorphic"` to enable per-session key scrambling and compiled JS decoders (`/__shield/decoder.js`).
+
+```python
+from fastapi import FastAPI
+from backend.middleware import NoCopyShieldMiddleware
+
+app = FastAPI()
+app.add_middleware(
+    NoCopyShieldMiddleware,
+    api_mode="compatible",
+    exclude_paths={"/health", "/docs", "/openapi.json"},
+)
+```
+
+For agent-assisted integration rules, see [AGENTS.md](AGENTS.md) and [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf).
+
+## Configuration
+
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | `sqlite:///./anti_rea.db` | Database URL (SQLite auto-enables WAL mode + 5s busy timeout; NeonDB PostgreSQL supported) |
-| `NOCOPY_SECRET_SALT` | `hackmas-2026-nocopy-salt` | HMAC signing secret for polymorphic seeds, value ciphers, watermarks, and SDUI tokens |
-| `NOCOPY_ADMIN_TOKEN` | `""` | Admin token required in `X-Shield-Admin-Token` to modify the global proxy target (`scope="global"`) |
-| `NOCOPY_STRICT_ENTITLEMENTS` | `false` | Set `true` in production to reject `?plan=pro` and require signed `X-Entitlement-Token` |
-| `NOCOPY_ALLOW_PRIVATE_TARGETS` | `false` | Keep `false` to block SSRF to loopback, RFC1918, CGNAT, metadata IPs, and DNS-rebinding hosts |
-| `NOCOPY_TRUST_PROXY_HEADERS` | `true` | Honor leftmost `X-Forwarded-For` IP behind reverse proxies (e.g., Render) |
-| `NOCOPY_COMPOSITE_RISK_TTL` | `1800` | Seconds before composite client/account risk profiles decay |
-| `NOCOPY_EXPOSE_DECODE_MAP_HEADER` | `false` | Keep `false` so `X-Shield-Decode-Map` is never leaked on HTTP API responses |
-| `NOCOPY_CORS_ORIGINS` | `*` | Comma-separated allowed CORS origins |
-| `NOCOPY_BASE_URL` | `http://127.0.0.1:8000` | Target base URL for `harness/rea_recon.py` |
+| `DATABASE_URL` | `sqlite:///./anti_rea.db` | SQLAlchemy DB URL (SQLite enables WAL + 5s busy timeout; PostgreSQL supported) |
+| `NOCOPY_SECRET_SALT` | `hackmas-2026-nocopy-salt` | HMAC key for polymorphic seeds, XOR value keys, watermarks, and SDUI tokens (override in prod) |
+| `NOCOPY_ADMIN_TOKEN` | `""` | Required in `X-Shield-Admin-Token` to update the global proxy default (`scope="global"`) |
+| `NOCOPY_STRICT_ENTITLEMENTS` | `false` | Set `true` in prod to reject `?plan=pro` and require HMAC-signed `X-Entitlement-Token` |
+| `NOCOPY_ALLOW_PRIVATE_TARGETS` | `false` | Keep `false` to block SSRF to loopback, RFC1918, CGNAT, metadata IPs, and DNS rebinding |
+| `NOCOPY_TRUST_PROXY_HEADERS` | `true` | Read leftmost `X-Forwarded-For` IP behind reverse proxies (e.g. Render) |
+| `NOCOPY_COMPOSITE_RISK_TTL` | `1800` | Seconds before composite client/account risk profiles expire |
+| `NOCOPY_EXPOSE_DECODE_MAP_HEADER` | `false` | Keep `false` so `X-Shield-Decode-Map` is never emitted on API responses |
+| `NOCOPY_CORS_ORIGINS` | `*` | Comma-separated allowed origins (override to your frontend origin in prod) |
+| `NOCOPY_BASE_URL` | `http://127.0.0.1:8000` | Target base URL used by `harness/rea_recon.py` |
 
-### C. AI-Native Coding Agent Guide (`AGENTS.md`)
-Drop [AGENTS.md](AGENTS.md) into any startup repository so AI coding agents (Cursor, Claude Code, Codex, Antigravity) automatically follow Anti-REA rules and wire NoCopy into the project.
+## Tradeoffs & Limitations
 
----
+- **Threat model boundary:** Anything executing in a user's browser can eventually be inspected by a human with DevTools or CDP heap access. NoCopy is not client-side DRM; it targets automated AI scraping economics (`morluto/rea`, `alextnetto/res`). Proprietary pricing, entitlements, and core workflows still need to move behind server-side SDUI/BFF endpoints rather than sitting in client JS bundles.
+- **SPA hydration & CDN caching:** GhostDOM parses and mutates HTML at the gateway, stripping test attributes and appending an offscreen trap container. Strict React/Next.js SSR hydration can warn if injected nodes land inside a hydration root (inserting at `<head>` start and `<body>` end avoids most cases, but custom root setups need verification). Per-session polymorphic keys and single-use decoder nonces also force `Cache-Control: private, no-store`, so protected responses cannot be cached on a shared CDN.
+- **Measured latency overhead:** On local Python 3.14 + SQLite WAL (50 requests via ASGI `TestClient`), protected JSON routes measured `31.2 ms` p50 (`76.0 ms` p95) vs `10.7 ms` baseline (`~20.5 ms` p50 overhead), and protected HTML routes measured `32.6 ms` p50 (`46.9 ms` p95) vs `9.2 ms` baseline (`~23.5 ms` p50 overhead). Most of that comes from synchronous SQLite writes (`sessions`, `client_risk_profiles`, `trace_logs`) and BeautifulSoup DOM parsing; moving session/risk state to Redis and using a streaming HTML rewriter would cut overhead materially.
+- **Shared NAT collisions:** Binding risk to IPv4 `/24` subnets stops trivial cookie rotation, but multiple users sharing one corporate or campus NAT can inherit elevated risk until `NOCOPY_COMPOSITE_RISK_TTL` expires unless requests include distinct `Authorization` or account headers.
+- **Universal Proxy scope:** Rewriting HTML `src`/`href`/`action`/`srcset` and CSS `url(...)`/`@import` covers typical server-rendered and static-asset paths, but SPAs that construct dynamic root-relative URLs inside bundled JS (e.g. `fetch('/api/...')` with custom routers) still work best with `NoCopyShieldMiddleware` or same-origin deployment.
 
-## 4. License Information
+## License
 
-`NoCopy` is licensed under the **Business Source License 1.1 (`BUSL-1.1`)** — see [LICENSE](LICENSE).
+Licensed under **Business Source License 1.1 (`BUSL-1.1`)**. See [LICENSE](LICENSE).
 
-- **Licensor:** Team-Antimatr
-- **Allowed:** Inspect, audit, modify, evaluate, and run NoCopy in production solely to protect your **own** applications and APIs.
-- **Restricted:** You may **not** offer NoCopy (or modified/derivative works) to third parties as a hosted, managed, or competing commercial product or service without a separate commercial license from **Team-Antimatr**.
-- **Change Date & Conversion:** Converts automatically to **Apache License 2.0** on **2030-12-30** (or 4 years after each version's publication).
+- **Allowed:** Inspect, audit, modify, and run NoCopy in production to protect your own applications and APIs.
+- **Restricted:** Offering NoCopy (or derivative works) to third parties as a hosted, managed, or competing commercial service requires a separate commercial license from **Team-Antimatr**.
+- **Conversion:** Converts to **Apache License 2.0** on **2030-12-30** (or 4 years after each version's publication).
