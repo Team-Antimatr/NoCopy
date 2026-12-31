@@ -57,12 +57,12 @@ NoCopy/
 
 ## 2. Solution
 
-Instead of making an impossible promise to stop all reverse engineering, **NoCopy** acts as a fast, deterministic runtime shield and deception proxy built around **four simple pillars** (see [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf)):
+You can never make a website 100% invisible—but you **can** make it so confusing, risky, and expensive for AI cloners that they give up (see [docs/NoCopy.pdf](docs/NoCopy.pdf)):
 
-1. **GhostDOM & Honeypot Gate:** Places invisible buttons and links in your HTML that real human users never see or click, but AI scrapers reading raw code inevitably trigger—immediately flagging the session and removing predictable QA tags (`data-testid`, `data-cy`).
-2. **Polymorphic API (Stops Network Sniffers):** Scrambles JSON response keys per session, shuffles key order, mixes in harmless fake fields, and masks values—so automated API schema mappers break while real user browsers decode everything seamlessly.
-3. **Server-Driven UI (SDUI) Paywall Gate:** Eliminates client-side `if (user.plan === "pro")` checks. Paid features and business rules stay strictly on the server so inspecting the frontend JS bundle reveals zero unlocked Pro logic.
-4. **Hidden Spectator & Altered Signals (Silent Deception):** Watches for scraping behavior passively in the background without slowing down real users. When a scraper is caught, NoCopy does **not** show a `403` error—it silently returns realistic fake fallback data (`200 OK`) with invisible watermarks so bots never know they were poisoned.
+1. **Hidden Traps (GhostDOM & Honeypot Gate):** We place invisible buttons and links in your website that real humans never see or click. AI bots reading your code get caught by these traps instantly—we spot them, flag them, and keep real users safe.
+2. **Always-Changing Data (Polymorphic API):** Instead of sending the same predictable data format every time, our shield scrambles field names, shuffles their order, and mixes in harmless fake fields. AI bots cannot figure out your real structure.
+3. **Server-Locked Paid Features (SDUI Wrapper):** We keep all `"Pro"` checks and business rules safely on your server—never in the user's browser. Even if someone copies your website files, they cannot unlock or clone your paid features.
+4. **Hidden Spectator & Decoy Mode:** Normal users never notice this. When an AI scraper gets caught in a trap or exhibits bot behavior, we quietly switch them to realistic fake data (`200 OK`) with invisible watermarks—wasting the attacker's time and AI budget without alerting them.
 
 ---
 
