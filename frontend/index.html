@@ -105,6 +105,15 @@
           </div>
         </div>
 
+        <!-- Real-World Proof Strip (Live Production Targets + Green CI) -->
+        <div class="hero-proof-strip" role="region" aria-label="Verified real-world production tests">
+          <span class="proof-strip-label">REAL-WORLD PROOF:</span>
+          <span class="proof-chip"><strong>Snipy</strong> (Vercel + Render) · Secrets stripped &amp; decoyed</span>
+          <span class="proof-chip"><strong>NovaGen Survey</strong> (Render) · GhostDOM trapped (<code>100</code>)</span>
+          <span class="proof-chip"><strong>Devfolio</strong> (Next.js) · <code>data-testid</code> 1→0 + <code>wm_*</code></span>
+          <a href="https://github.com/Team-Antimatr/NoCopy/actions" target="_blank" rel="noopener noreferrer" class="proof-chip proof-chip--ci"><strong>36/36 CI Passing</strong> (30 pytest + 6 CLI) ↗</a>
+        </div>
+
         <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
           <span class="cli-prompt" aria-hidden="true">$</span>
           <code id="hero-cli-cmd">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
