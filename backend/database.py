@@ -45,6 +45,23 @@ def _ensure_additive_columns() -> None:
             conn.execute(text("ALTER TABLE sessions ADD COLUMN composite_key VARCHAR(80) DEFAULT ''"))
         if cols and "account_key" not in cols:
             conn.execute(text("ALTER TABLE sessions ADD COLUMN account_key VARCHAR(80)"))
+        if cols and "watermark_id" not in cols:
+            conn.execute(text("ALTER TABLE sessions ADD COLUMN watermark_id VARCHAR(24) DEFAULT ''"))
+        if cols:
+            conn.execute(
+                text("CREATE INDEX IF NOT EXISTS ix_sessions_watermark_id ON sessions (watermark_id)")
+            )
+            missing_rows = conn.execute(
+                text("SELECT session_id FROM sessions WHERE watermark_id IS NULL OR watermark_id = ''")
+            ).fetchall()
+            if missing_rows:
+                from backend.modules.spectator import derive_watermark_id
+
+                for (sid,) in missing_rows:
+                    conn.execute(
+                        text("UPDATE sessions SET watermark_id = :wm WHERE session_id = :sid"),
+                        {"wm": derive_watermark_id(sid), "sid": sid},
+                    )
 
 
 def init_db() -> None:
