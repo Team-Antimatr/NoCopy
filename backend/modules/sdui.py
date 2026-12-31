@@ -1,8 +1,7 @@
-"""Module 3: Server-Driven UI (SDUI) Paywall Gate & Server-Side Workflow Engine (Plane B).
+"""Server-Driven UI (SDUI) entitlement gate and signed server-side action dispatcher.
 
-Keeps proprietary pricing math, entitlement thresholds, and gated workflows strictly on the
-server—issuing HMAC-signed session-bound action tokens so client JS bundles contain zero
-business logic for morluto/rea static analysis to extract.
+Keeps pricing math, entitlement thresholds, and gated workflows on the server so
+client JS bundles hold opaque action tokens instead of business rules.
 """
 
 from collections.abc import Callable
