@@ -1,4 +1,4 @@
-"""Automated verification for Phase 2: Hidden Spectator Engine & Shadow Deception."""
+"""Hidden Spectator passive behavioral escalation and shadow deception tests."""
 
 from fastapi.testclient import TestClient
 import pytest
