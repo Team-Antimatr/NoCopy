@@ -1,8 +1,7 @@
-"""Phase 2+: Hidden Spectator Engine (Passive Behavioral Detection & Shadow Deception).
+"""Passive behavioral scorer (Hidden Spectator) and Trap-Street watermarking.
 
-Observes request cadence, recon route sequences, sequential resource enumeration,
-JS bundle harvesting, client integrity beacons, and cross-session composite profiles
-without blocking or alerting scrapers (always 200 OK deception on shadow tier).
+Scores cadence, recon sweeps, sequential enumeration, JS bundle harvesting, and
+client tamper beacons without returning noisy 403/429 walls.
 """
 
 from dataclasses import dataclass
@@ -185,7 +184,7 @@ def assess_composite_behavior(
     risk_delta = 0
     signals: list[str] = []
 
-    # 1. Sequential resource / pagination enumeration across sessions (catches human-paced Chrome RES crawlers)
+    # Detect sequential numeric path/query scraping across sessions (catches paced Chrome crawlers).
     enum_buckets: dict[str, set[str]] = {}
     for ev in events:
         sig = _extract_enum_signature(str(ev.get("p", "")), str(ev.get("q", "")))
@@ -204,7 +203,6 @@ def assess_composite_behavior(
             risk_delta += 40
             signals.append(f"sequential_enumeration:{tmpl}:{distinct_ids}")
 
-    # 2. Sustained non-static request volume in the last 60s across rotated sessions
     recent_non_static = [
         ev for ev in events if (now_ts - float(ev.get("ts", 0))) <= 60.0 and not _is_static_asset(str(ev.get("p", "")))
     ]
@@ -212,7 +210,7 @@ def assess_composite_behavior(
         risk_delta += 30
         signals.append(f"sustained_rate_sweep:{len(recent_non_static)}_in_60s")
 
-    # 3. Robotic steady-cadence polling (low inter-arrival jitter across >= 6 paced requests)
+    # Paced automation loops have tight inter-arrival variance compared to human browsing.
     if len(recent_non_static) >= 6:
         tail = recent_non_static[-6:]
         deltas_ms = [
@@ -248,13 +246,11 @@ def assess_behavior(session: SessionRecord, request: Request) -> SpectatorAssess
     sec_fetch_dest = (request.headers.get("sec-fetch-dest") or "").strip().lower()
     sec_ch_ua = (request.headers.get("sec-ch-ua") or "").lower()
 
-    # 1. Headless Chrome client hint detection
     if "headless" in sec_ch_ua:
         risk_delta += 60
         signals.append("headless_client_hint")
 
-    # 2. Request cadence (burst detection: < 250ms between distinct requests)
-    # Real browsers firing parallel initial page subresources send Accept-Language + Sec-Fetch-Site.
+    # Exempt the first few parallel subresource fetches from a real same-origin browser page load.
     if session.updated_at is not None and session.request_count > 0:
         last_ts = session.updated_at
         if last_ts.tzinfo is None:
@@ -265,7 +261,6 @@ def assess_behavior(session: SessionRecord, request: Request) -> SpectatorAssess
                 risk_delta += 25
                 signals.append(f"burst_cadence:{int(delta_ms)}ms")
 
-    # 3. Systematic recon graph (sweeping multiple distinct API/JS/meta endpoints)
     history.append(path)
     if len(history) > 30:
         history = history[-30:]
@@ -274,17 +269,14 @@ def assess_behavior(session: SessionRecord, request: Request) -> SpectatorAssess
         risk_delta += 25
         signals.append(f"recon_sweep:{len(distinct_recon_hits)}_endpoints")
 
-    # 4. Missing browser signals (e.g., programmatic client without Accept-Language)
     if not has_accept_lang and "/api/" in path:
         risk_delta += 15
         signals.append("missing_accept_language")
 
-    # 5. Source-map or hidden-artifact probing
     if lower_path.endswith(".map") or "/.env" in lower_path or "/.git" in lower_path:
         risk_delta += 50
         signals.append("artifact_probe")
 
-    # 6. JS bundle harvesting (morluto/rea static bundle sweeps)
     if lower_path.endswith((".js", ".mjs")):
         if sec_fetch_dest and sec_fetch_dest != "script":
             risk_delta += 35
@@ -294,7 +286,6 @@ def assess_behavior(session: SessionRecord, request: Request) -> SpectatorAssess
             risk_delta += 30
             signals.append(f"js_bundle_sweep:{len(distinct_js)}_chunks")
 
-    # 7. Broad non-asset route crawl within a single session (catches real-Chrome RES spiders)
     distinct_content_routes = {p for p in history if not _is_static_asset(p) and not p.lower().endswith((".js", ".mjs"))}
     if len(distinct_content_routes) >= 10:
         risk_delta += 40
