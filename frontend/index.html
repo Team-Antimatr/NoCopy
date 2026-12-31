@@ -3,642 +3,269 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NoCopy — Runtime Defense Against Automated Reverse Engineering</title>
-  <meta name="description" content="Zero-LLM runtime gateway protecting web applications and APIs from automated AI reverse engineering, DOM harvesting, and schema scraping with GhostDOM, Polymorphic APIs, SDUI gating, and silent Trap-Street watermarks." />
-
-  <!-- OpenGraph & Twitter Metadata -->
-  <meta property="og:title" content="NoCopy — Runtime Defense Against Automated Reverse Engineering" />
-  <meta property="og:description" content="Intercept agentic scrapers and reverse-engineering frameworks at the edge with GhostDOM, HMAC polymorphic APIs, server-driven paywalls, and watermarked 200 OK decoys." />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="NoCopy" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="NoCopy — Runtime Defense Against Automated Reverse Engineering" />
-  <meta name="twitter:description" content="Zero-LLM runtime gateway stopping AI scrapers from extracting DOM layouts, API schemas, and paid logic." />
-
-  <!-- Minimal Inline SVG Shield Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b5cf6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4' stroke='%23fafafa'/%3E%3C/svg%3E" />
-
-  <!-- Typography: Inter & JetBrains Mono -->
+  <title>NoCopy — Anti-REA Shield</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..800&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
 
   <!-- Top Navigation Bar -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand-group">
-        <a href="#overview" class="brand-wordmark">
-          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            <path d="M9 12l2 2 4-4"></path>
-          </svg>
-          <span>NoCopy</span>
-        </a>
-        <span id="gateway-health-pill" class="health-pill" aria-live="polite">
-          <span id="gateway-health-dot" class="health-dot"></span>
-          <span id="gateway-health-text" class="health-text">Checking gateway…</span>
-        </span>
-      </div>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#overview" class="brand-wordmark">NoCopy</a>
 
-      <nav aria-label="Primary navigation" class="primary-nav">
-        <a href="#overview" data-nav-link="overview" aria-current="page" class="nav-link">Overview</a>
-        <a href="#about" data-nav-link="about" class="nav-link">Architecture</a>
-        <a href="#console" data-nav-link="console" class="nav-link">Live Console</a>
-        <a href="#radar" data-nav-link="radar" class="nav-link">Spectator Radar</a>
-        <a href="#results" data-nav-link="results" class="nav-link">Benchmarks</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
+        <a href="#about">About</a>
+        <a href="#results">Results</a>
+        <a href="/docs">Docs</a>
       </nav>
 
-      <div class="header-actions">
-        <a href="/docs" class="docs-link">API Docs</a>
-        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="NoCopy GitHub repository" class="icon-btn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
-          </svg>
-        </a>
-        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="icon-btn mobile-menu-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="17" x2="20" y2="17"></line>
-          </svg>
-        </button>
+      <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="github-nav-link" aria-label="NoCopy GitHub Repository">
+        <img src="/assets/assest_upadted_nocopy_frontend/Github-Logo.png" alt="GitHub" />
+      </a>
+    </div>
+  </header>
+
+  <main id="overview" class="container">
+
+    <!-- Hero Section -->
+    <section class="hero-section" aria-labelledby="hero-title">
+      <div class="hero-glow-backdrop" aria-hidden="true"></div>
+      <div class="hero-grid">
+        <div>
+          <h1 id="hero-title" class="hero-title">Stop AI Scrapers From Cloning Your App</h1>
+          <p class="hero-subtitle">
+            Protect startup pages, API schemas, and paid features without slowing down real users or alerting automated bots.
+          </p>
+          <div class="hero-actions">
+            <a href="#results" class="pill-btn">Explore Benchmarks</a>
+            <a href="#about" class="learn-more-link">Learn more</a>
+          </div>
+        </div>
+
+        <div class="hero-cursors" aria-hidden="true">
+          <div class="cursor-cluster cursor-a">
+            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
+            <span class="cursor-pill"></span>
+          </div>
+          <div class="cursor-cluster cursor-b">
+            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
+            <span class="cursor-pill"></span>
+          </div>
+          <div class="cursor-cluster cursor-c">
+            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
+            <span class="cursor-pill"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Automated REA / RES Repositories -->
+    <section id="about" class="showcase-section" aria-labelledby="section1-title">
+      <h2 id="section1-title" class="section-heading-gradient">Automated REA / RES Repositories</h2>
+      <div class="showcase-frame">
+        <img src="/assets/assest_upadted_nocopy_frontend/Section_01_img.png" alt="Automated AI scrapers inspecting live dashboards and API endpoints" loading="lazy" />
+      </div>
+      <p class="showcase-caption">
+        LLM-driven scrapers inspect live dashboards, copy API JSON shapes, and map endpoints without needing source code.
+      </p>
+    </section>
+
+    <!-- Curved Flow Connector -->
+    <div class="connector-wrap" aria-hidden="true">
+      <div class="cursor-cluster floating-cursor-left">
+        <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
+        <span class="cursor-pill"></span>
+      </div>
+      <svg class="connector-svg" viewBox="0 0 67 225" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4C58 48 64 134 26 218" stroke="url(#connGrad)" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M16 205L25 220L40 212" stroke="#9d4edd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <defs>
+          <linearGradient id="connGrad" x1="12" y1="4" x2="26" y2="218" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffffff" stop-opacity="0.35" />
+            <stop offset="1" stop-color="#9d4edd" stop-opacity="0.9" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="cursor-cluster floating-cursor-right">
+        <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
+        <span class="cursor-pill"></span>
       </div>
     </div>
 
-    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="mobile-drawer" hidden>
-      <a href="#overview" class="mobile-nav-item">Overview</a>
-      <a href="#about" class="mobile-nav-item">Architecture</a>
-      <a href="#console" class="mobile-nav-item">Live Console</a>
-      <a href="#radar" class="mobile-nav-item">Spectator Radar</a>
-      <a href="#results" class="mobile-nav-item">Benchmarks</a>
-      <a href="/docs" class="mobile-nav-item">API Docs</a>
-    </nav>
-  </header>
-
-  <!-- Main Content -->
-  <main id="overview" class="container site-main">
-
-    <!-- Hero -->
-    <section aria-labelledby="hero-heading" class="hero">
-      <span class="eyebrow-badge">
-        <span class="eyebrow-dot" aria-hidden="true"></span>
-        Anti-REA Runtime Gateway &middot; Zero-LLM Fast Path
-      </span>
-      <h1 id="hero-heading" class="hero-title">
-        Stop AI scrapers from reverse-engineering your web app.
-      </h1>
-      <p class="hero-lead">
-        Modern agentic scrapers—including automated reconnaissance toolkits such as <code class="inline-code">morluto/rea</code> and <code class="inline-code">alextnetto/res</code>—crawl live interfaces, monkey-patch browser requests, and extract API contracts to clone production software in minutes. NoCopy intercepts traffic at the gateway to strip metadata, mutate schemas per session, and silently divert bots into watermarked decoys.
+    <!-- Section 2: NoCopy Gateway & Hidden Spectator -->
+    <section class="showcase-section" aria-labelledby="section2-title">
+      <h2 id="section2-title" class="section-heading-gradient">NoCopy Gateway &amp; Hidden Spectator</h2>
+      <div class="showcase-frame showcase-frame--gateway">
+        <img src="/assets/assest_upadted_nocopy_frontend/Section_02_img.png" alt="NoCopy Gateway routing traffic through GhostDOM, Polymorphic API, SDUI Gate, and Silent Spectator Engine" loading="lazy" />
+      </div>
+      <p class="showcase-caption">
+        All traffic flows through NoCopy—combining GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses.
       </p>
-      <div class="hero-actions">
-        <button id="hero-run-probe-btn" type="button" class="btn btn-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <polygon points="6 4 20 12 6 20 6 4"></polygon>
-          </svg>
-          Run Live Attack Probe
-        </button>
-        <a href="#radar" class="btn btn-secondary">Inspect Spectator Radar</a>
-        <a href="/docs" class="btn btn-secondary">OpenAPI Reference</a>
+      <div class="gateway-actions">
+        <a href="#live-console" class="pill-btn pill-btn-lg">How to Setup</a>
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="pill-btn pill-btn-lg">Get code</a>
       </div>
     </section>
 
-    <!-- Before vs. After Comparison Cards -->
-    <section aria-labelledby="comparison-heading">
-      <h2 id="comparison-heading" class="sr-only">Unprotected Web Applications vs. NoCopy Runtime Shield</h2>
-      <div class="comparison-grid">
-        <article class="compare-card">
-          <header class="compare-card-header">
-            <h3 class="compare-card-title">Unprotected Web Applications</h3>
-            <span class="badge badge-red">Exposed</span>
-          </header>
-          <ul class="compare-list">
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              <span>Production DOM leaks QA attributes (<code class="inline-code">data-testid</code>, <code class="inline-code">data-pendo-id</code>) alongside accessible <code class="inline-code">.map</code> source maps.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              <span>Client bundles expose upstream origin URLs, embedded config keys, and internal route paths.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              <span>Static JSON schemas are trivially harvested by scripts hooking <code class="inline-code">window.fetch</code> or <code class="inline-code">XMLHttpRequest</code>.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              <span>Paid feature flags and paywall checks ship in client JavaScript where agents inspect and bypass them.</span>
-            </li>
-          </ul>
-        </article>
+    <!-- Section 3: Benchmark Comparison -->
+    <section id="results" class="compare-section" aria-labelledby="compare-title">
+      <h2 id="compare-title" class="section-heading-white">How We Compare to Existing Tools</h2>
+      <div class="compare-table-wrap">
+        <div class="compare-grid">
+          <div class="compare-header-row">
+            <div></div>
+            <div class="compare-col-head">What It Protects</div>
+            <div class="compare-col-head">Price Range</div>
+            <div class="compare-col-head">Good At</div>
+            <div class="compare-col-head">What It Misses</div>
+          </div>
 
-        <article class="compare-card compare-card--protected">
-          <header class="compare-card-header">
-            <h3 class="compare-card-title">Protected by NoCopy</h3>
-            <span class="badge badge-green">Active Shield</span>
-          </header>
-          <ul class="compare-list">
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>GhostDOM strips QA selectors while preserving semantic DOM and <code class="inline-code">aria-*</code> attributes for full WCAG compliance.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Pre-load binding integrity and invisible honeypots detect browser tampering without firing noisy 403 walls.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>HMAC key polymorphism scrambles JSON keys per session and injects <code class="inline-code">wm_*</code> Trap-Street watermarks in <code class="inline-code">200 OK</code> decoys.</span>
-            </li>
-            <li class="compare-item">
-              <svg class="compare-icon compare-icon--good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Server-Driven UI evaluates HMAC-signed entitlements strictly on the server—zero Pro logic reaches the browser.</span>
-            </li>
-          </ul>
-        </article>
+          <div class="compare-row">
+            <div class="compare-tool-name">Kasada</div>
+            <div class="compare-cell-box">Enterprise Bots</div>
+            <div class="compare-cell-box">Expensive Enterprise</div>
+            <div class="compare-cell-box">Stopping large-scale scraping</div>
+            <div class="compare-cell-box">Not built or priced for early-stage startups</div>
+          </div>
+
+          <div class="compare-row">
+            <div class="compare-tool-name">Fingerprint</div>
+            <div class="compare-cell-box">Device Tracking</div>
+            <div class="compare-cell-box">Free to $99/mo+</div>
+            <div class="compare-cell-box">Spotting suspicious devices</div>
+            <div class="compare-cell-box">Only alerts you—does not trap bots or hide your app data</div>
+          </div>
+
+          <div class="compare-row">
+            <div class="compare-tool-name">Arcjet</div>
+            <div class="compare-cell-box">Backend &amp; AI Limits</div>
+            <div class="compare-cell-box">Free to $25–$299/mo</div>
+            <div class="compare-cell-box">Rate limits &amp; basic AI safety</div>
+            <div class="compare-cell-box">Does not protect website layout or trick copycat scrapers</div>
+          </div>
+
+          <div class="compare-row-nocopy-wrap">
+            <div class="compare-tool-name compare-tool-name--nocopy">NoCopy</div>
+            <div class="compare-nocopy-highlight">
+              <div class="compare-cell-box">Full Startup App (Web, API &amp; AI)</div>
+              <div class="compare-cell-box">Startup-Friendly</div>
+              <div class="compare-cell-box">Hidden traps, scrambled data, server-locked paid features &amp; decoy telemetry</div>
+              <div class="compare-cell-box">Built for Web/API</div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 01 / ARCHITECTURE -->
-    <section id="about" aria-labelledby="arch-heading" class="architecture-section">
-      <div class="section-header">
-        <span class="eyebrow">01 / Architecture</span>
-        <h2 id="arch-heading" class="section-title">Deterministic interception across DOM, API, and paywall planes</h2>
-        <p class="section-subtitle">
-          Every defense executes deterministically without an LLM in the hot path. Hover or select any layer below to inspect what it intercepts.
+    <!-- Section 4: Our Solution -->
+    <section class="solution-section" aria-labelledby="solution-title">
+      <h2 id="solution-title" class="solution-title">Our Solution</h2>
+
+      <div class="solution-card">
+        <div class="solution-dashed-frame">
+          <img src="/assets/assest_upadted_nocopy_frontend/Section_04_img%20(2).png" alt="Polymorphic API scrambling field names and mixing in decoy fields" loading="lazy" />
+        </div>
+        <p class="solution-copy">
+          Instead of sending the same predictable data format every time, our shield scrambles field names, shuffles their order, and mixes in harmless fake fields. AI bots cannot figure out your real structure.
         </p>
       </div>
 
-      <div class="diagram-stack">
-        <!-- Diagram 1: Attack Surface vs. NoCopy Interception -->
-        <div class="diagram-card">
-          <div class="diagram-card-head">
-            <h3 class="diagram-card-title">Diagram 1 &mdash; Attack Surface vs. NoCopy Interception</h3>
-            <span class="diagram-hint">Interactive &middot; Hover or click a defense layer</span>
-          </div>
-
-          <div class="diagram-canvas">
-            <div class="flow-grid" role="region" aria-label="Attack surface interception flow">
-              <!-- Incoming Threat -->
-              <div class="flow-node flow-node--threat flow-node--side">
-                <span class="flow-node-kicker">Incoming Probe</span>
-                <span class="flow-node-title">Agentic Scraper / Bot</span>
-                <span class="flow-node-sub">REA bundle crawl, RES window.__re hooks, headless API harvest</span>
-              </div>
-
-              <div class="flow-connector" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="4" y1="12" x2="20" y2="12"></line>
-                  <polyline points="14 6 20 12 14 18"></polyline>
-                </svg>
-              </div>
-
-              <!-- NoCopy 4-Layer Gateway -->
-              <div class="gateway-envelope">
-                <div class="gateway-envelope-head">
-                  <span class="gateway-envelope-label">NoCopy Gateway Pipeline</span>
-                  <span class="badge badge-neutral">Zero-LLM Fast Path</span>
-                </div>
-                <div class="layer-nodes-grid" role="group" aria-label="NoCopy defense layers">
-                  <button type="button" class="layer-btn is-active" aria-pressed="true" data-diagram="1" data-node="ghostdom">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">GhostDOM</span>
-                      <span class="layer-btn-plane">Plane A &middot; DOM</span>
-                    </span>
-                    <span class="layer-btn-meta">Strips QA selectors, continuous #__re-out guard &amp; honeypots</span>
-                  </button>
-
-                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="polymorphic">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">Polymorphic API</span>
-                      <span class="layer-btn-plane">Plane B &middot; JSON</span>
-                    </span>
-                    <span class="layer-btn-meta">Session HMAC keys, XOR values &amp; zero wire decode headers</span>
-                  </button>
-
-                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="sdui">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">SDUI Paywall Gate</span>
-                      <span class="layer-btn-plane">Plane B &middot; Auth</span>
-                    </span>
-                    <span class="layer-btn-meta">Server-verified entitlements &amp; signed SDUI action execution</span>
-                  </button>
-
-                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="spectator">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">Hidden Spectator</span>
-                      <span class="layer-btn-plane">Telemetry</span>
-                    </span>
-                    <span class="layer-btn-meta">Composite IP+UA+Account risk &amp; Trap-Street wm_* watermarks</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="flow-connector" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="4" y1="12" x2="20" y2="12"></line>
-                  <polyline points="14 6 20 12 14 18"></polyline>
-                </svg>
-              </div>
-
-              <!-- Bifurcated Outcome -->
-              <div class="outcome-stack">
-                <div class="outcome-node outcome-node--clean">
-                  <span class="flow-node-kicker" style="color: var(--status-green);">Clean Session (Risk &lt; 40)</span>
-                  <span class="flow-node-title">Normal App Response</span>
-                  <span class="flow-node-sub">Zero UX latency, full WCAG DOM &amp; lossless decode</span>
-                </div>
-                <div class="outcome-node outcome-node--decoy">
-                  <span class="flow-node-kicker" style="color: var(--accent-soft);">Flagged Session (Risk &ge; 70)</span>
-                  <span class="flow-node-title">200 OK Shadow Decoy</span>
-                  <span class="flow-node-sub">Poisoned schema + forensic _trace_wm attribution</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="diagram-inspector" aria-live="polite">
-            <span id="d1-inspector-tag" class="inspector-tag">GhostDOM</span>
-            <span id="d1-inspector-copy" class="inspector-copy">Strips data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving ARIA semantics, then injects a continuous guard (window.__re setter trap, MutationObserver for #__re-out dumps, prototype/CDP checks, and zero-trajectory click telemetry).</span>
-          </div>
+      <div class="solution-card">
+        <div class="solution-dashed-frame solution-dashed-frame--violet">
+          <img src="/assets/assest_upadted_nocopy_frontend/Section_04_img.png" alt="Invisible GhostDOM honeypot buttons and links trapping AI scrapers" loading="lazy" />
         </div>
-
-        <!-- Diagram 2: Drop-In Proxy / Middleware Flow -->
-        <div class="diagram-card">
-          <div class="diagram-card-head">
-            <h3 class="diagram-card-title">Diagram 2 &mdash; Drop-In Proxy &amp; Middleware Deployment</h3>
-            <span class="diagram-hint">Zero frontend rewrite &middot; Hover or click a node</span>
-          </div>
-
-          <div class="diagram-canvas">
-            <div class="flow-grid" role="region" aria-label="Drop-in deployment architecture">
-              <button type="button" class="layer-btn flow-node--side" aria-pressed="false" data-diagram="2" data-node="client">
-                <span class="layer-btn-top">
-                  <span class="layer-btn-name">Browser / API Client</span>
-                  <span class="layer-btn-plane">Ingress</span>
-                </span>
-                <span class="layer-btn-meta">Unmodified frontend traffic &amp; automated probes</span>
-              </button>
-
-              <div class="flow-connector" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="4" y1="12" x2="20" y2="12"></line>
-                  <polyline points="14 6 20 12 14 18"></polyline>
-                </svg>
-              </div>
-
-              <div class="gateway-envelope">
-                <div class="gateway-envelope-head">
-                  <span class="gateway-envelope-label">Integration Mode (Choose Either)</span>
-                  <span class="badge badge-neutral">SSRF-Hardened</span>
-                </div>
-                <div class="layer-nodes-grid">
-                  <button type="button" class="layer-btn is-active" aria-pressed="true" data-diagram="2" data-node="proxy">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">Universal Proxy</span>
-                      <span class="layer-btn-plane">Any Stack</span>
-                    </span>
-                    <span class="layer-btn-meta">/proxy/target &middot; session-scoped, DNS SSRF guard &amp; asset rewrite</span>
-                  </button>
-                  <button type="button" class="layer-btn" aria-pressed="false" data-diagram="2" data-node="middleware">
-                    <span class="layer-btn-top">
-                      <span class="layer-btn-name">FastAPI Middleware</span>
-                      <span class="layer-btn-plane">1-Line Python</span>
-                    </span>
-                    <span class="layer-btn-meta">Contract-safe default mode + opt-in compiled polymorphic decoder</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="flow-connector" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="4" y1="12" x2="20" y2="12"></line>
-                  <polyline points="14 6 20 12 14 18"></polyline>
-                </svg>
-              </div>
-
-              <button type="button" class="layer-btn flow-node--side" aria-pressed="false" data-diagram="2" data-node="origin">
-                <span class="layer-btn-top">
-                  <span class="layer-btn-name">Upstream Origin</span>
-                  <span class="layer-btn-plane">Protected</span>
-                </span>
-                <span class="layer-btn-meta">Existing app, secrets &amp; Pro rules stay private behind NoCopy</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="diagram-inspector" aria-live="polite">
-            <span id="d2-inspector-tag" class="inspector-tag">Universal Proxy</span>
-            <span id="d2-inspector-copy" class="inspector-copy">Session-scoped reverse proxy (admin-token gated for global defaults) with DNS-resolved SSRF checks at register and fetch time, HTML/CSS root-relative asset rewriting, Authorization/Cookie forwarding, and silent .map quarantine.</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 02 / LIVE CONSOLE -->
-    <section id="console" aria-labelledby="attack-test-heading" style="display:flex; flex-direction:column; gap:20px;">
-      <div class="section-header">
-        <span class="eyebrow">02 / Live Console</span>
-        <h2 id="attack-test-heading" class="section-title">Interactive Defense Command Console</h2>
-        <p class="section-subtitle">
-          Execute real FastAPI probes against unprotected and NoCopy-hardened endpoints. All outputs below come live from the running server.
+        <p class="solution-copy">
+          We place invisible buttons and links in your website that real humans never see or click. AI bots reading your code get caught by these traps instantly—we spot them, flag them, and keep real users safe.
         </p>
       </div>
-
-      <div class="console-panel">
-        <header class="console-header">
-          <div class="tab-list" role="tablist" aria-label="Defense verification labs">
-            <button type="button" role="tab" aria-selected="true" data-console-tab="probe" class="console-tab">Attack Probe</button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="poly" class="console-tab">Polymorphic Diff</button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="proxy" class="console-tab">Universal Proxy &amp; RES Lab</button>
-            <button type="button" role="tab" aria-selected="false" data-console-tab="watermark" class="console-tab">Trap-Street Verifier</button>
-          </div>
-          <span id="probe-meta" class="meta-caption">Idle &middot; ready to run</span>
-        </header>
-
-        <div class="console-body">
-          <!-- TAB 1: Attack Probe -->
-          <div id="tab-panel-probe" style="display:flex; flex-direction:column; gap:16px;">
-            <div class="toolbar-row">
-              <div class="toolbar-controls">
-                <label for="probe-target" class="field-label">Target</label>
-                <select id="probe-target" class="select-control">
-                  <option value="fixture">Local Snipy Fixture (Deterministic)</option>
-                  <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
-                </select>
-                <button type="button" id="run-probe-btn" class="btn btn-primary btn-sm">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                  Run Live Attack Probe
-                </button>
-              </div>
-            </div>
-
-            <div id="probe-idle" class="state-box">
-              <span class="eyebrow" style="color: var(--accent-soft);">Ready</span>
-              <p class="section-subtitle" style="font-size: 13.5px;">
-                Run a live 3-stage REA reconnaissance sequence (DOM harvest, client JS paywall check, and API schema extraction) to compare an unprotected origin against NoCopy side by side.
-              </p>
-            </div>
-
-            <div id="probe-loading" class="state-box" hidden>
-              <div class="toolbar-row">
-                <span class="field-label" style="color: var(--text-primary);">Running 3-stage REA probe (DOM &rarr; Honeypot &rarr; API / SDUI)…</span>
-                <span class="meta-caption">In-process ASGI</span>
-              </div>
-              <div class="progress-track">
-                <div class="progress-bar-indeterminate"></div>
-              </div>
-            </div>
-
-            <div id="probe-error" class="state-box state-box--error" hidden>
-              <span class="badge badge-red" style="width: fit-content;">Probe Failed</span>
-              <p id="probe-error-detail" class="stage-card-summary" style="color: var(--text-primary);"></p>
-            </div>
-
-            <div id="probe-results" class="probe-grid" hidden>
-              <div class="probe-col probe-col--exposed">
-                <div class="probe-col-head">
-                  <span class="probe-col-title">Unprotected Target</span>
-                  <span class="badge badge-red">3 / 3 Leaked</span>
-                </div>
-                <div id="probe-unprotected-cards" class="stage-stack"></div>
-              </div>
-
-              <div class="probe-col probe-col--protected">
-                <div class="probe-col-head">
-                  <span class="probe-col-title">Protected by NoCopy</span>
-                  <span class="badge badge-green">200 OK Silent Defense</span>
-                </div>
-                <div id="probe-protected-cards" class="stage-stack"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 2: Polymorphic Diff -->
-          <div id="tab-panel-poly" style="display:flex; flex-direction:column; gap:16px;" hidden>
-            <div class="toolbar-row">
-              <p class="section-subtitle" style="font-size: 13.5px;">
-                Query <code class="inline-code">/protected/api/snippets</code> across two independent sessions to verify disjoint HMAC keys and lossless client decoding.
-              </p>
-              <button type="button" id="run-poly-btn" class="btn btn-primary btn-sm">Compare Two Live Sessions</button>
-            </div>
-            <div id="poly-output" class="poly-grid">
-              <div class="state-box" style="grid-column: 1 / -1;">
-                <p class="stage-card-summary">Select <strong>Compare Two Live Sessions</strong> to inspect per-session key mutation and verified decoding.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 3: Universal Proxy & RES Lab -->
-          <div id="tab-panel-proxy" style="display:flex; flex-direction:column; gap:16px;" hidden>
-            <div class="lab-grid">
-              <div class="sub-panel">
-                <div class="sub-panel-head">
-                  <h3 class="sub-panel-title">Universal Reverse-Proxy Target</h3>
-                  <span class="badge badge-neutral">/proxy/target</span>
-                </div>
-                <p class="stage-card-summary">
-                  Register any public HTTPS origin scoped strictly to your session (global defaults require <code class="inline-code">X-Shield-Admin-Token</code>). Loopback, RFC1918, metadata IPs, and DNS-rebinding hosts are rejected at registration and fetch time.
-                </p>
-                <form id="proxy-register-form" class="form-stack">
-                  <label class="form-field">
-                    <span class="field-label">Frontend URL</span>
-                    <input id="proxy-frontend-input" type="url" required placeholder="https://aws2-frontend.vercel.app" class="input-control" />
-                  </label>
-                  <label class="form-field">
-                    <span class="field-label">Backend API URL (optional)</span>
-                    <input id="proxy-backend-input" type="url" placeholder="https://aws-2-u2md.onrender.com" class="input-control" />
-                  </label>
-                  <div class="toolbar-controls">
-                    <button type="submit" class="btn btn-primary btn-sm">Register Target</button>
-                    <button type="button" id="test-ssrf-btn" class="btn btn-danger-ghost btn-sm">Test SSRF Block (169.254.169.254)</button>
-                  </div>
-                </form>
-                <pre id="proxy-register-result" class="code-block">Loading active target…</pre>
-              </div>
-
-              <div class="sub-panel">
-                <div class="sub-panel-head">
-                  <h3 class="sub-panel-title">Simulate <code class="inline-code">alextnetto/res</code> Tamper</h3>
-                  <span class="badge badge-accent">Pre-Load Guard</span>
-                </div>
-                <p class="stage-card-summary">
-                  Fires a live client integrity beacon (<code class="inline-code">POST /api/spectator/signal</code>) as if <code class="inline-code">window.__re</code> patched <code class="inline-code">window.fetch</code>, escalating the session silently to watermarked decoy mode.
-                </p>
-                <div class="toolbar-controls">
-                  <button type="button" id="sim-res-tamper-btn" class="btn btn-primary btn-sm">Trigger RES window.__re Tamper</button>
-                </div>
-                <pre id="res-tamper-result" class="code-block code-block--tall">Click "Trigger RES window.__re Tamper" to post a live client integrity beacon and inspect the subsequent 200 OK watermarked decoy.</pre>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 4: Trap-Street Forensic Watermark Verifier -->
-          <div id="tab-panel-watermark" style="display:flex; flex-direction:column; gap:14px;" hidden>
-            <p class="section-subtitle" style="font-size: 13.5px;">
-              Paste any scraped or leaked JSON payload containing a NoCopy Trap-Street token (<code class="inline-code">wm_xxxxxxxxxx</code>) to attribute it cryptographically to the exact source session.
-            </p>
-            <textarea id="watermark-input" rows="5" placeholder='Paste leaked JSON payload here (e.g., {"plan": "enterprise_sandbox_decoy", "_trace_wm": "wm_..."})' class="textarea-control"></textarea>
-            <div class="toolbar-controls">
-              <button type="button" id="verify-wm-btn" class="btn btn-primary btn-sm">Verify Forensic Attribution</button>
-              <button type="button" id="load-sample-wm-btn" class="btn btn-secondary btn-sm">Load Latest Flagged Leak</button>
-            </div>
-            <pre id="watermark-result" class="code-block">Awaiting payload verification…</pre>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- 03 / SPECTATOR RADAR -->
-    <section id="radar" aria-labelledby="radar-heading" style="display:flex; flex-direction:column; gap:20px;">
-      <div class="section-header-row">
-        <div class="section-header">
-          <span class="eyebrow">03 / Spectator Radar</span>
-          <h2 id="radar-heading" class="section-title">Live Hidden Spectator Radar &amp; Defense Trace Log</h2>
-          <p class="section-subtitle">
-            Passive behavioral telemetry from <code class="inline-code">/api/spectator/radar</code> paired with immutable audit events from <code class="inline-code">/api/logs</code>. Click any session pill to copy its full ID.
-          </p>
+    <!-- Interactive FastAPI Probe & Spectator Radar Console -->
+    <section id="live-console" class="live-console-section" aria-labelledby="console-title">
+      <div class="console-header">
+        <div>
+          <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
+          <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
         </div>
-        <div class="toolbar-controls">
-          <button type="button" id="refresh-radar-btn" class="btn btn-secondary btn-sm">Refresh</button>
-          <button type="button" id="reset-demo-btn" class="btn btn-danger-ghost btn-sm">Reset Demo State</button>
+        <div class="console-controls">
+          <select id="probe-target" class="console-select" aria-label="Target mode">
+            <option value="fixture">Local Snipy Fixture</option>
+            <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
+          </select>
+          <button type="button" id="run-probe-btn" data-state-trigger="decoy" class="console-btn console-btn-primary">Run Attack Probe</button>
+          <button type="button" id="reset-session-btn" class="console-btn">Reset Radar</button>
         </div>
       </div>
 
-      <div class="radar-grid">
-        <!-- Observed Sessions -->
-        <div class="data-card">
-          <div class="data-card-head">
-            <span class="data-card-title">Observed Sessions</span>
-            <span id="radar-count-badge" class="meta-caption">0 sessions</span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Session</th>
-                  <th scope="col">Tier</th>
-                  <th scope="col">Risk</th>
-                  <th scope="col">Watermark</th>
-                </tr>
-              </thead>
-              <tbody id="radar-table-body">
-                <tr>
-                  <td colspan="4" class="empty-cell">No sessions recorded yet. Run an Attack Probe or Tamper Simulation above.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="console-output-box">
+        <div id="probe-idle">
+          <p class="console-sub">Click <strong>Run Attack Probe</strong> to test GhostDOM, Polymorphic API, and Hidden Spectator live.</p>
         </div>
-
-        <!-- Defense Trace Log -->
-        <div class="data-card">
-          <div class="data-card-head">
-            <span class="data-card-title">Defense Trace Log</span>
-            <span id="logs-count-badge" class="meta-caption">0 events</span>
+        <div id="probe-loading" hidden>
+          <p class="console-sub">Evaluating GhostDOM traps, HMAC polymorphism, and Spectator risk score...</p>
+        </div>
+        <div id="probe-error" hidden>
+          <p id="probe-error-detail" class="console-sub">Probe failed.</p>
+        </div>
+        <div id="probe-results" hidden>
+          <div class="console-meta-bar">
+            <span>HTTP 200 OK — Before vs. After Probe Complete</span>
+            <span id="probe-meta">Ready</span>
           </div>
-          <div id="trace-logs-feed" class="trace-feed">
-            <div class="empty-cell">No trace events recorded yet.</div>
+          <div class="probe-columns">
+            <div>
+              <h3 class="probe-col-title probe-col-title--bad">Unprotected (Leaked)</h3>
+              <div id="probe-unprotected-cards" class="probe-cards"></div>
+            </div>
+            <div>
+              <h3 class="probe-col-title probe-col-title--good">Protected by NoCopy</h3>
+              <div id="probe-protected-cards" class="probe-cards"></div>
+            </div>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- 04 / BENCHMARKS -->
-    <section id="results" aria-labelledby="benchmark-heading" style="display:flex; flex-direction:column; gap:20px;">
-      <div class="section-header">
-        <span class="eyebrow">04 / Benchmarks</span>
-        <h2 id="benchmark-heading" class="section-title">Capability comparison against existing defenses</h2>
-        <p class="section-subtitle">
-          How NoCopy's deterministic runtime gateway complements or fills gaps across client obfuscators, edge WAFs, and code-native bot SDKs.
-        </p>
-      </div>
-
-      <div class="data-card">
-        <div class="table-wrap">
-          <table class="data-table bench-table">
-            <thead>
-              <tr>
-                <th scope="col" style="width:22%;">Platform</th>
-                <th scope="col" style="width:26%;">Primary Focus</th>
-                <th scope="col" style="width:20%;">Access &amp; Pricing</th>
-                <th scope="col" style="width:32%;">Gap Relative to NoCopy</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <span class="bench-vendor">Jscrambler</span>
-                  <span class="bench-domain">jscrambler.com</span>
-                </td>
-                <td>Client-side JS/TS obfuscation &amp; anti-debug</td>
-                <td class="tabular">Enterprise sales-gated</td>
-                <td>No server-side SDUI gating, Trap-Street watermarking, or API key polymorphism</td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="bench-vendor">Cloudflare</span>
-                  <span class="bench-domain">cloudflare.com</span>
-                </td>
-                <td>Edge CDN, WAF, bot mitigation &amp; API gateway</td>
-                <td class="tabular">$0–$200/mo &rarr; Enterprise</td>
-                <td>Full API Shield &amp; response DLP locked behind Enterprise; no JSON polymorphism or RES traps</td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="bench-vendor">Arcjet</span>
-                  <span class="bench-domain">arcjet.com</span>
-                </td>
-                <td>Code-native bot, rate-limit &amp; AI guard SDK</td>
-                <td class="tabular">$0 / $25 / $299+ per mo</td>
-                <td>Server action boundary only; zero DOM selector stripping, polymorphic JSON, or watermark attribution</td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="bench-vendor">AREA</span>
-                  <span class="bench-domain">github.com/davepartner</span>
-                </td>
-                <td>Open-source obfuscation &amp; DevTools scripts</td>
-                <td class="tabular">Free (MIT)</td>
-                <td>Bypassed by LLM deobfuscators &amp; stealth CDP; zero proxy, SDUI, or decoy telemetry</td>
-              </tr>
-              <tr class="bench-row-nocopy">
-                <td>
-                  <span class="bench-vendor">NoCopy</span>
-                  <span class="bench-domain">Team-Antimatr</span>
-                </td>
-                <td>FastAPI gateway, GhostDOM + pre-load guard, HMAC polymorphic API, SDUI &amp; Hidden Spectator</td>
-                <td class="tabular">Source-available (BSL 1.1)</td>
-                <td class="bench-advantage">Full-stack DOM, API &amp; paywall deception with forensic Trap-Street attribution on a zero-LLM fast path</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Compact Guarantees Strip -->
-      <div class="proof-strip" aria-label="Architecture guarantees">
-        <span class="proof-item"><strong style="color:var(--text-primary); font-weight:600;">Zero-LLM fast path</strong> &mdash; deterministic sub-millisecond rules</span>
-        <span class="proof-sep" aria-hidden="true">/</span>
-        <span class="proof-item">WCAG-safe DOM stripping preserving <code class="inline-code">aria-*</code></span>
-        <span class="proof-sep" aria-hidden="true">/</span>
-        <span class="proof-item">SSRF-hardened proxy &amp; watermarked <code class="inline-code">200 OK</code> shadow decoys</span>
-      </div>
+      <table class="radar-table" aria-label="Live Spectator Radar">
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Tier</th>
+            <th>Risk</th>
+            <th>Watermark</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody id="radar-table-body">
+          <tr><td colspan="5">Run an attack probe to populate live Spectator Radar telemetry.</td></tr>
+        </tbody>
+      </table>
     </section>
 
   </main>
 
   <!-- Footer -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>NoCopy &middot; Anti-REA Runtime Defense Gateway &middot; Licensed under BSL 1.1</span>
-      <span>Universal Proxy (<code class="inline-code">/proxy/target</code>) &amp; Drop-In <code class="inline-code">NoCopyShieldMiddleware</code></span>
+    <div class="footer-banner">
+      <div class="container footer-inner">
+        <div>
+          <h2 class="footer-heading">Built by Team Antimatr</h2>
+          <p class="footer-line">AI usage consideration only for development purposes; the concept is driven by teammates.</p>
+          <p class="footer-line">This representational prototype deployment is built for hackathons and security demos.</p>
+        </div>
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="Team Antimatr GitHub">
+          <img class="footer-github" src="/assets/assest_upadted_nocopy_frontend/Github-Logo.png" alt="GitHub" />
+        </a>
+      </div>
+    </div>
+    <div class="footer-copyright">
+      2026 All Rights are Reserved &bull; BSL Applied to maintain originality
     </div>
   </footer>
 
-  <script src="/app.js" defer></script>
+  <script src="/app.js"></script>
 </body>
 </html>
