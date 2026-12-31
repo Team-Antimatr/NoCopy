@@ -27,7 +27,7 @@ jobs:
       # Runs 100% locally inside your GitHub runner (Zero-Source-Retention)
       - name: Run NoCopy Cloneability & IP Exposure Audit
         run: |
-          npx @nocopy/cli scan . \\
+          node packages/cli/bin/nocopy.mjs scan . \\
             --fail-on critical \\
             --sarif nocopy-posture.sarif \\
             --html nocopy-posture.html
