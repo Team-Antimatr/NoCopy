@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from backend.config import DATABASE_URL
@@ -32,11 +32,27 @@ class Base(DeclarativeBase):
     """Base declarative class for all ORM models."""
 
 
+def _ensure_additive_columns() -> None:
+    """Safely add newly introduced columns to existing SQLite tables without losing data."""
+    if not is_sqlite:
+        return
+    with engine.begin() as conn:
+        cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(sessions)")).fetchall()
+        }
+        if cols and "composite_key" not in cols:
+            conn.execute(text("ALTER TABLE sessions ADD COLUMN composite_key VARCHAR(80) DEFAULT ''"))
+        if cols and "account_key" not in cols:
+            conn.execute(text("ALTER TABLE sessions ADD COLUMN account_key VARCHAR(80)"))
+
+
 def init_db() -> None:
-    """Create all database tables if they do not exist."""
+    """Create all database tables and apply safe additive column migrations."""
     import backend.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _ensure_additive_columns()
 
 
 def get_db() -> Generator[Session, None, None]:
