@@ -47,6 +47,12 @@ from backend.models import (
     TraceLog,
 )
 from backend.modules.polymorphic import consume_and_compile_decoder_js, decode_for_session
+from backend.modules.posture_scanner import (
+    compare_directories,
+    render_executive_html,
+    scan_directory,
+    scan_snippet,
+)
 from backend.modules.spectator import derive_watermark_id
 from backend.orchestrator import (
     check_sliding_rate_limit,
@@ -147,9 +153,17 @@ app.include_router(snipy_proxy_router)
 app.include_router(universal_proxy_router)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+BENCHAPP_DIR = Path(__file__).resolve().parent.parent / "benchapp"
 assets_dir = FRONTEND_DIR / "assets"
 if assets_dir.exists():
     app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+
+class SnippetAuditRequest(BaseModel):
+    """In-memory Zero-Source-Retention code snippet audit payload (never persisted)."""
+
+    filename: str = Field(default="app/pricing/PricingCalculator.tsx", min_length=1, max_length=160)
+    code: str = Field(..., min_length=1, max_length=32768)
 
 
 class ClientIntegritySignalRequest(BaseModel):
@@ -335,6 +349,45 @@ async def run_visual_attack(request: Request, target: str = Query(default="fixtu
             },
         ],
     }
+
+
+@app.get("/api/audit/benchapp")
+def audit_benchapp() -> dict[str, Any]:
+    """Scan the bundled Next.js 15 App Router BenchApp (unprotected vs. hardened) live."""
+    before_dir = BENCHAPP_DIR / "unprotected"
+    after_dir = BENCHAPP_DIR / "hardened"
+    if not before_dir.exists() or not after_dir.exists():
+        raise HTTPException(status_code=404, detail="BenchApp fixtures not available on server.")
+    return compare_directories(before_dir, after_dir)
+
+
+@app.get("/api/audit/benchapp/report.html", response_class=HTMLResponse)
+def audit_benchapp_report(mode: str = Query(default="compare", pattern="^(compare|unprotected|hardened)$")) -> HTMLResponse:
+    """Serve a live, self-contained Executive HTML Audit Report for BenchApp."""
+    before_dir = BENCHAPP_DIR / "unprotected"
+    after_dir = BENCHAPP_DIR / "hardened"
+    if not before_dir.exists() or not after_dir.exists():
+        raise HTTPException(status_code=404, detail="BenchApp fixtures not available on server.")
+
+    if mode == "unprotected":
+        html = render_executive_html(scan_directory(before_dir))
+    elif mode == "hardened":
+        html = render_executive_html(scan_directory(after_dir))
+    else:
+        comp = compare_directories(before_dir, after_dir)
+        html = render_executive_html(comp["before"], comp)
+
+    return HTMLResponse(
+        content=html,
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.post("/api/audit/snippet")
+def audit_code_snippet(payload: SnippetAuditRequest, request: Request) -> dict[str, Any]:
+    """Run a 100% in-memory Next.js/React/API snippet scan (Zero-Source-Retention: never stored or logged)."""
+    _enforce_demo_rate_limit(request, bucket="audit_snippet")
+    return scan_snippet(payload.filename, payload.code)
 
 
 @app.get("/api/shield/decoder.js")
