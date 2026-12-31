@@ -423,6 +423,15 @@
   var runProbeBtn = document.getElementById('run-probe-btn');
   if (runProbeBtn) runProbeBtn.addEventListener('click', runAttackProbe);
 
+  var heroShockBtn = document.getElementById('hero-shock-demo-btn');
+  if (heroShockBtn) {
+    heroShockBtn.addEventListener('click', function () {
+      var toolsEl = document.getElementById('tools');
+      if (toolsEl) toolsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      runAttackProbe();
+    });
+  }
+
   var resetBtn = document.getElementById('reset-session-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', function () {

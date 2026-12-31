@@ -57,6 +57,32 @@
           Audit static IP leaks locally in 60 seconds with the NoCopy CLI, strip recon surfaces at build time with zero runtime overhead, and silently trap live AI scrapers with watermarked decoys.
         </p>
 
+        <!-- Visual Before/After Shock (Above the Fold) -->
+        <div class="hero-shock-grid" role="region" aria-label="Before and After NoCopy impact comparison">
+          <div class="shock-card shock-card--before">
+            <div class="shock-head">
+              <span class="shock-tag shock-tag--bad">BEFORE · UNPROTECTED</span>
+              <span class="shock-stat shock-stat--bad">3.8s recon · 17 leaks</span>
+            </div>
+            <ul class="shock-list">
+              <li><code>firebaseConfig</code> &amp; API keys exposed in bundle</li>
+              <li>Real backend origin &amp; <code>/api/v1/*</code> schemas mapped</li>
+              <li><code>if (user.plan === "pro")</code> bypassed in browser</li>
+            </ul>
+          </div>
+          <div class="shock-card shock-card--after">
+            <div class="shock-head">
+              <span class="shock-tag shock-tag--good">AFTER · NOCOPY SHIELD</span>
+              <span class="shock-stat shock-stat--good">0 leaks · 200 OK Decoy</span>
+            </div>
+            <ul class="shock-list">
+              <li>GhostDOM trap hit → session silently flagged</li>
+              <li>HMAC polymorphic keys + single-use JS decoder</li>
+              <li>Server SDUI + watermarked decoy (<code>_trace_wm</code>)</li>
+            </ul>
+          </div>
+        </div>
+
         <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
           <span class="cli-prompt" aria-hidden="true">$</span>
           <code id="hero-cli-cmd">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
@@ -64,9 +90,9 @@
         </div>
 
         <div class="hero-actions">
-          <a href="#posture" class="btn-gradient">Live Next.js Posture Audit</a>
+          <button type="button" id="hero-shock-demo-btn" class="btn-gradient">Watch 1-Click Live Shock Demo ↓</button>
+          <a href="#posture" class="btn-dark">Next.js Posture Audit</a>
           <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="btn-dark">Executive HTML Report ↗</a>
-          <a href="#tools" class="btn-dark">Runtime Gateway Console</a>
           <a href="/docs" class="btn-dark">OpenAPI Docs</a>
         </div>
       </div>
