@@ -1,4 +1,4 @@
-"""Security hardening, regression, composite risk, proxy fidelity, and SDUI action verification suite."""
+"""Security hardening, composite risk, proxy fidelity, and SDUI action verification."""
 
 import json
 import re
@@ -532,9 +532,16 @@ def test_zero_build_frontend_assets_served_cleanly():
         assert "text/html" in index_resp.headers["content-type"]
         assert 'href="/styles.css"' in index_resp.text
         assert 'src="/app.js"' in index_resp.text
-        assert "rea-attack-preview.png" not in index_resp.text
-        assert "nocopy-migration-flow.png" not in index_resp.text
+        assert 'src="/assets/github-logo.png"' in index_resp.text
+        assert 'src="/assets/section-01.png"' in index_resp.text
+        assert 'src="/assets/section-02.png"' in index_resp.text
+        assert "assest_upadted_nocopy_frontend" not in index_resp.text
         assert "cdn.tailwindcss.com" not in index_resp.text
+
+        for asset_path in ("/assets/github-logo.png", "/assets/section-01.png", "/assets/section-02.png"):
+            asset_resp = client.get(asset_path)
+            assert asset_resp.status_code == 200
+            assert "image/png" in asset_resp.headers["content-type"]
 
         css_resp = client.get("/styles.css")
         assert css_resp.status_code == 200
@@ -544,5 +551,6 @@ def test_zero_build_frontend_assets_served_cleanly():
         js_resp = client.get("/app.js")
         assert js_resp.status_code == 200
         assert "javascript" in js_resp.headers["content-type"]
-        assert "DIAGRAM_DETAILS" in js_resp.text
+        assert "runAttackProbe" in js_resp.text
+        assert "reset-session-btn" in js_resp.text
 
