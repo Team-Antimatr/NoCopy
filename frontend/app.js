@@ -95,9 +95,9 @@
   }
 
   function effortChipClass(band) {
-    if (band === '< 1 hour') return 'effort-chip effort-chip--critical';
-    if (band === '1–3 days') return 'effort-chip effort-chip--high';
-    if (band === '1–4 weeks') return 'effort-chip effort-chip--moderate';
+    if (band === 'Automated < 1 hr extraction') return 'effort-chip effort-chip--critical';
+    if (band === 'Scripted recon exposed') return 'effort-chip effort-chip--high';
+    if (band === 'Partial surface exposed') return 'effort-chip effort-chip--moderate';
     return 'effort-chip effort-chip--low';
   }
 
@@ -160,7 +160,7 @@
 
       if (bEff) { bEff.textContent = comp.before.effortBand; bEff.className = effortChipClass(comp.before.effortBand); }
       if (aEff) { aEff.textContent = comp.after.effortBand; aEff.className = effortChipClass(comp.after.effortBand); }
-      if (resEl) resEl.textContent = '-' + comp.resolvedCount;
+      if (resEl) resEl.textContent = comp.resolvedCount + '/' + comp.before.findings.length;
       if (critEl) critEl.textContent = String(comp.before.counts.critical);
       if (remEl) remEl.textContent = String(comp.remainingCount);
 
@@ -305,7 +305,7 @@
       if (outEl) {
         outEl.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
-            '<span class="console-sub">Estimated Attacker Effort</span>' +
+            '<span class="console-sub">Automated Extraction Posture</span>' +
             '<span class="' + effortChipClass(data.effortBand) + '">' + esc(data.effortBand) + '</span>' +
           '</div>' +
           '<div id="snippet-findings-inner" style="display:flex;flex-direction:column;gap:10px;"></div>';
@@ -425,16 +425,7 @@
 
   var resetBtn = document.getElementById('reset-session-btn');
   if (resetBtn) {
-    resetBtn.addEventListener('click', async function () {
-      var statusNote = 'Ready';
-      try {
-        var res = await fetch('/api/sessions/reset', { method: 'POST' });
-        if (res.status === 403) {
-          statusNote = 'View cleared (global reset requires admin token)';
-        }
-      } catch (_) {
-        statusNote = 'View cleared locally';
-      }
+    resetBtn.addEventListener('click', function () {
       var probeRes = document.getElementById('probe-results');
       var probeErr = document.getElementById('probe-error');
       var probeIdle = document.getElementById('probe-idle');
@@ -442,7 +433,7 @@
       if (probeRes) probeRes.hidden = true;
       if (probeErr) probeErr.hidden = true;
       if (probeIdle) probeIdle.hidden = false;
-      if (probeMeta) probeMeta.textContent = statusNote;
+      if (probeMeta) probeMeta.textContent = 'View cleared locally';
       refreshRadar();
     });
   }
