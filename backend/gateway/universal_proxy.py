@@ -745,7 +745,7 @@ async def universal_proxy(
         _apply_preserved_upstream_headers(upstream_resp, bin_resp, "/proxy/target", frontend_url, backend_url)
         return bin_resp
 
-    # HTML / DOM response: rewrite root-relative assets first, then apply GhostDOM & continuous guard
+    # Rewrite root-relative assets before transform_html so injected honeypot/guard URLs stay untouched.
     sanitized_html = _sanitize_upstream_text(upstream_resp.text, backend_url)
     rewritten_html = _rewrite_html_urls(sanitized_html, "/proxy/target", frontend_url, backend_url)
 
