@@ -1,14 +1,12 @@
 """Automated verification for Phase 2: Hidden Spectator Engine & Shadow Deception."""
 
-import json
-
 from fastapi.testclient import TestClient
 import pytest
 
-from backend.database import init_db
+from backend.database import SessionLocal, init_db
 from backend.fixtures.snipy import SNIPY_DATA
 from backend.main import app
-from backend.modules.polymorphic import decode_payload
+from backend.modules.polymorphic import decode_for_session
 
 BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
@@ -33,6 +31,7 @@ def test_human_session_stays_clean_with_zero_friction():
         r2 = client.get("/protected/api/snippets", headers=headers)
         assert r1.status_code == 200
         assert r2.status_code == 200
+        assert "X-Shield-Decode-Map" not in r2.headers
 
         radar = client.get("/api/spectator/radar").json()
         entry = next(item for item in radar if item["session_id"] == sid)
@@ -40,8 +39,8 @@ def test_human_session_stays_clean_with_zero_friction():
         assert entry["risk_score"] < 40
         assert entry["is_flagged"] is False
 
-        mapping = json.loads(r2.headers["X-Shield-Decode-Map"])
-        assert decode_payload(r2.json(), mapping) == SNIPY_DATA
+        with SessionLocal() as db:
+            assert decode_for_session(db, sid, "/protected/api/snippets", r2.json()) == SNIPY_DATA
 
 
 def test_stealth_scraper_escalates_silently_to_watch_and_shadow_without_403():
