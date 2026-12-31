@@ -10,14 +10,14 @@ from typing import Any
 from bs4 import BeautifulSoup
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.config import CORS_ALLOW_ORIGINS, SESSION_HEADER_NAME
+from backend.config import CORS_ALLOW_ORIGINS, SESSION_COOKIE_NAME, SESSION_HEADER_NAME
 from backend.database import get_db, init_db
 from backend.fixtures.snipy import router as snipy_router
 from backend.gateway.snipy_proxy import (
@@ -27,10 +27,19 @@ from backend.gateway.snipy_proxy import (
     router as snipy_proxy_router,
 )
 from backend.gateway.universal_proxy import router as universal_proxy_router
-from backend.models import PolymorphicMapping, SessionRecord, TraceLog
-from backend.modules.polymorphic import decode_payload
+from backend.models import (
+    ClientRiskProfile,
+    DecoderNonce,
+    PolymorphicMapping,
+    ProxyTargetRecord,
+    SessionRecord,
+    TraceLog,
+)
+from backend.modules.polymorphic import consume_and_compile_decoder_js, decode_for_session
 from backend.modules.spectator import derive_watermark_id
 from backend.orchestrator import (
+    derive_composite_keys,
+    extract_client_ip,
     get_or_create_session,
     record_client_integrity_signal,
     sanitize_session_id,
@@ -46,8 +55,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Anti-REA Shield (NoCopy) Gateway",
-    version="0.2.0",
-    description="Deterministic GhostDOM, Honeypot Gate, Polymorphic API, SDUI & Hidden Spectator Defense Gateway",
+    version="0.3.0",
+    description="Deterministic GhostDOM, Continuous RES Guard, Composite Risk Binding, Compiled Polymorphic API & SDUI Defense Gateway",
     lifespan=lifespan,
 )
 
@@ -124,10 +133,13 @@ def frontend_script() -> FileResponse:
 
 @app.post("/api/demo/attack")
 async def run_visual_attack(target: str = Query(default="fixture")) -> dict[str, Any]:
-    """Execute a live Before vs. After REA recon sequence in-process (zero port/loopback hangs)."""
+    """Execute a live Before vs. After REA recon sequence in-process (isolated synthetic attacker IP)."""
+    # Isolate simulated attacker IP (RFC 5737 TEST-NET-2) so console probes never poison the operator's IP profile
+    synthetic_attacker_ip = f"198.51.100.{secrets.randbelow(250) + 1}"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
         "Accept-Language": "en-US,en;q=0.9",
+        "X-Forwarded-For": synthetic_attacker_ip,
     }
     run_id = secrets.token_hex(3)
     sid = f"visual-rea-{target}-{run_id}"
@@ -254,13 +266,39 @@ async def run_visual_attack(target: str = Query(default="fixture")) -> dict[str,
     }
 
 
+@app.get("/api/shield/decoder.js")
+def serve_compiled_decoder(
+    request: Request,
+    n: str = Query(..., min_length=8, max_length=64),
+    db: Session = Depends(get_db),
+) -> PlainTextResponse:
+    """Single-use, session-bound compiled JS decoder runtime (replaces plaintext X-Shield-Decode-Map headers)."""
+    req_sid = sanitize_session_id(request.headers.get(SESSION_HEADER_NAME)) or sanitize_session_id(
+        request.cookies.get(SESSION_COOKIE_NAME)
+    )
+    client_key, _ = derive_composite_keys(request)
+    js_code = consume_and_compile_decoder_js(
+        db,
+        nonce=n,
+        request_session_id=req_sid,
+        request_composite_key=client_key,
+    )
+    return PlainTextResponse(
+        content=js_code if js_code is not None else "/* runtime unavailable */\n",
+        status_code=200,
+        media_type="application/javascript",
+        headers={"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow"},
+    )
+
+
 @app.get("/api/demo/polymorphic-compare")
-async def compare_polymorphic_sessions() -> dict[str, Any]:
-    """Fetch /protected/api/snippets across two clean sessions to visualize per-session mutation & decode."""
+async def compare_polymorphic_sessions(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Fetch /protected/api/snippets across two clean sessions to verify per-session mutation & zero wire decode map."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
         "Accept-Language": "en-US,en;q=0.9",
         "Sec-Fetch-Site": "same-origin",
+        "X-Forwarded-For": f"203.0.113.{secrets.randbelow(250) + 1}",
     }
     sid_a = f"poly-a-{secrets.token_hex(3)}"
     sid_b = f"poly-b-{secrets.token_hex(3)}"
@@ -272,14 +310,14 @@ async def compare_polymorphic_sessions() -> dict[str, Any]:
 
     data_a = _safe_json(r_a)
     data_b = _safe_json(r_b)
-    decode_map_a = json.loads(r_a.headers.get("X-Shield-Decode-Map", "{}"))
-    restored_a = decode_payload(data_a, decode_map_a) if decode_map_a else {}
+    restored_a = decode_for_session(db, sid_a, "/protected/api/snippets", data_a)
 
     return {
         "session_a": {"session_id": sid_a, "keys": list(data_a.keys()), "payload": data_a},
         "session_b": {"session_id": sid_b, "keys": list(data_b.keys()), "payload": data_b},
         "decoded_session_a": restored_a,
         "keys_disjoint": set(data_a.keys()) != set(data_b.keys()),
+        "decode_map_header_leaked": "x-shield-decode-map" in {k.lower() for k in r_a.headers},
     }
 
 
@@ -289,16 +327,18 @@ def ingest_client_integrity_signal(
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Ingest silent client-side tamper beacons (e.g. RES window.__re or fetch monkey-patching)."""
+    """Ingest silent client-side tamper beacons (RES window.__re, #__re-out, fetch patching, CDP)."""
     clean_sid = sanitize_session_id(payload.session_id)
     session = db.get(SessionRecord, clean_sid) if clean_sid else None
     if session is None:
         if clean_sid:
-            # Allow explicit session ID from demo simulator to be initialized and flagged
+            client_key, account_key = derive_composite_keys(request)
             session = SessionRecord(
                 session_id=clean_sid,
-                ip_address=request.client.host if request.client else "unknown",
+                ip_address=extract_client_ip(request),
                 user_agent=(request.headers.get("user-agent", "") or "")[:512],
+                composite_key=client_key,
+                account_key=account_key,
                 plan="free",
                 poly_seed=secrets.token_hex(8),
             )
@@ -313,6 +353,7 @@ def ingest_client_integrity_signal(
         session=session,
         signal_type=payload.signal_type,
         path=payload.path,
+        request=request,
     )
     return {
         "status": "recorded",
@@ -361,7 +402,7 @@ def verify_trap_street_watermark(
 @app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     """Liveness check."""
-    return {"status": "ok", "service": "anti-rea-shield", "version": "0.2.0"}
+    return {"status": "ok", "service": "anti-rea-shield", "version": "0.3.0"}
 
 
 @app.get("/api/logs")
@@ -423,6 +464,7 @@ def spectator_radar(db: Session = Depends(get_db)) -> list[dict]:
             "is_flagged": r.is_flagged,
             "flag_reason": r.flag_reason,
             "watermark_id": derive_watermark_id(r.session_id),
+            "composite_key": r.composite_key[:16] if r.composite_key else "",
             "route_history": json.loads(r.route_history_json or "[]"),
         }
         for r in rows
@@ -431,9 +473,12 @@ def spectator_radar(db: Session = Depends(get_db)) -> list[dict]:
 
 @app.post("/api/sessions/reset")
 def reset_demo_state(db: Session = Depends(get_db)) -> dict[str, str]:
-    """Clear sessions, trace logs, and polymorphic mappings for clean demo runs."""
+    """Clear sessions, composite risk profiles, proxy targets, decoder nonces, and trace logs."""
     db.execute(delete(TraceLog))
     db.execute(delete(PolymorphicMapping))
+    db.execute(delete(DecoderNonce))
+    db.execute(delete(ProxyTargetRecord))
+    db.execute(delete(ClientRiskProfile))
     db.execute(delete(SessionRecord))
     db.commit()
     return {"status": "reset"}
