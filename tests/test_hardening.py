@@ -1,5 +1,6 @@
 """Security hardening, composite risk, proxy fidelity, and SDUI action verification."""
 
+import asyncio
 import json
 import re
 import socket
@@ -12,10 +13,13 @@ import pytest
 
 from backend.database import SessionLocal, init_db
 import backend.gateway.universal_proxy as uproxy
+import backend.main as main_mod
 from backend.main import app
 from backend.middleware import NoCopyShieldMiddleware
+from backend.models import SessionRecord
 from backend.modules.ghostdom import transform_html
 from backend.modules.polymorphic import decode_for_session
+import backend.modules.sdui as sdui_mod
 import backend.orchestrator as orch
 
 BROWSER_HEADERS = {
@@ -553,4 +557,140 @@ def test_zero_build_frontend_assets_served_cleanly():
         assert "javascript" in js_resp.headers["content-type"]
         assert "runAttackProbe" in js_resp.text
         assert "reset-session-btn" in js_resp.text
+
+
+def test_admin_auth_locks_operator_endpoints_and_redacts_public_radar(monkeypatch):
+    monkeypatch.setattr(main_mod, "ADMIN_TOKEN", "prod-admin-secret-99")
+
+    with TestClient(app) as client:
+        # Seed a non-demo private session and a demo probe session
+        client.get(
+            "/protected/app",
+            headers={**BROWSER_HEADERS, "X-Forwarded-For": "203.0.113.50", "X-Shield-Session": "private-customer-1"},
+        )
+        probe = client.post("/api/demo/attack?target=fixture", headers={"X-Forwarded-For": "203.0.113.51"})
+        assert probe.status_code == 200
+        demo_sid = probe.json()["session_id"]
+
+        # Unauthenticated calls to operator endpoints must return 403
+        assert client.get("/api/logs").status_code == 403
+        assert client.get("/api/sessions").status_code == 403
+        assert client.post("/api/sessions/reset").status_code == 403
+        assert client.post("/api/watermark/verify", json={"payload": "wm_1234567890"}).status_code == 403
+
+        # Public Spectator Radar only exposes redacted demo probes (even if caller sends a private session header)
+        pub_radar = client.get(
+            "/api/spectator/radar",
+            headers={"X-Shield-Session": "private-customer-1"},
+        ).json()
+        pub_ids = {row["session_id"] for row in pub_radar}
+        assert demo_sid in pub_ids
+        assert "private-customer-1" not in pub_ids
+        demo_row = next(row for row in pub_radar if row["session_id"] == demo_sid)
+        assert demo_row["composite_key"] == ""
+        assert demo_row["route_history"] == []
+
+        # Valid X-Shield-Admin-Token grants full operator access
+        admin_hdrs = {"X-Shield-Admin-Token": "prod-admin-secret-99"}
+        assert client.get("/api/logs", headers=admin_hdrs).status_code == 200
+        assert client.get("/api/sessions", headers=admin_hdrs).status_code == 200
+        admin_radar = client.get("/api/spectator/radar", headers=admin_hdrs).json()
+        assert any(row["session_id"] == "private-customer-1" for row in admin_radar)
+        assert client.post("/api/sessions/reset", headers=admin_hdrs).status_code == 200
+
+
+def test_expiring_sdui_and_entitlement_tokens_reject_expired_and_tampered_values():
+    sid = "ttl-session-1"
+    issued_at = 1_700_000_000
+
+    # SDUI action token valid within TTL, denied after expiry or if expiry tampered
+    act_tok = sdui_mod.sign_action_token(sid, "calculate_pricing", "free", ttl_seconds=60, now_ts=issued_at)
+    assert sdui_mod.verify_action_token(act_tok, sid, now_ts=issued_at + 30) == ("calculate_pricing", "free")
+    assert sdui_mod.verify_action_token(act_tok, sid, now_ts=issued_at + 61) is None
+    parts = act_tok.split(".")
+    tampered_act = f"{parts[0]}.{parts[1]}.{issued_at + 99999}.{parts[3]}"
+    assert sdui_mod.verify_action_token(tampered_act, sid, now_ts=issued_at + 30) is None
+    # Legacy 3-part tokens without expiry are rejected
+    assert sdui_mod.verify_action_token("calculate_pricing.free.deadbeef", sid, now_ts=issued_at) is None
+
+    # Entitlement token valid within TTL, denied after expiry or if expiry tampered
+    ent_tok = orch.sign_entitlement_token(sid, "pro", ttl_seconds=120, now_ts=issued_at)
+    assert orch.verify_entitlement_token(ent_tok, sid, now_ts=issued_at + 60) == "pro"
+    assert orch.verify_entitlement_token(ent_tok, sid, now_ts=issued_at + 121) is None
+    e_parts = ent_tok.split(".")
+    tampered_ent = f"{e_parts[0]}.{issued_at + 99999}.{e_parts[2]}"
+    assert orch.verify_entitlement_token(tampered_ent, sid, now_ts=issued_at + 60) is None
+
+
+def test_indexed_watermark_id_persisted_and_shared_nat_protects_clean_authenticated_user():
+    shared_nat_ip = "198.51.100.220"
+
+    with TestClient(app) as client:
+        # Anonymous attacker on corporate /24 NAT trips honeypot -> subnet profile is flagged
+        client.get(
+            "/protected/__trap/export-schema?sid=nat-anon-bot",
+            headers={**BROWSER_HEADERS, "X-Forwarded-For": shared_nat_ip, "X-Shield-Session": "nat-anon-bot"},
+        )
+
+        # Verify indexed watermark_id was persisted directly on SessionRecord
+        with SessionLocal() as db:
+            bot_row = db.get(SessionRecord, "nat-anon-bot")
+            assert bot_row is not None
+            assert bot_row.watermark_id.startswith("wm_")
+
+        # Clean authenticated employee behind the same /24 NAT must NOT be poisoned with fake decoys
+        clean_emp_headers = {
+            **BROWSER_HEADERS,
+            "X-Forwarded-For": shared_nat_ip,
+            "Authorization": "Bearer clean-employee-jwt-777",
+            "X-Shield-Session": "nat-clean-emp",
+        }
+        emp_resp = client.get("/protected/api/snippets", headers=clean_emp_headers)
+        assert emp_resp.status_code == 200
+        assert emp_resp.json().get("plan") != "enterprise_sandbox_decoy"
+        assert emp_resp.headers.get("X-Shield-Poly") == "1"
+
+        radar = client.get("/api/spectator/radar").json()
+        emp_entry = next(row for row in radar if row["session_id"] == "nat-clean-emp")
+        assert emp_entry["spectator_tier"] == "watch"
+        assert emp_entry["is_flagged"] is False
+
+
+def test_demo_rate_limit_security_headers_and_bounded_upstream_reader(monkeypatch):
+    monkeypatch.setattr(main_mod, "DEMO_RATE_LIMIT_PER_MIN", 2)
+
+    with TestClient(app) as client:
+        hdrs = {"X-Forwarded-For": "203.0.113.99"}
+        r1 = client.post("/api/demo/attack?target=fixture", headers=hdrs)
+        r2 = client.post("/api/demo/attack?target=fixture", headers=hdrs)
+        r3 = client.post("/api/demo/attack?target=fixture", headers=hdrs)
+
+        assert r1.status_code == 200
+        assert r1.headers.get("X-Content-Type-Options") == "nosniff"
+        assert r1.headers.get("X-Frame-Options") == "DENY"
+        assert r2.status_code == 200
+        assert r3.status_code == 429
+        assert "Retry-After" in r3.headers
+
+    # Bounded async stream reader rejects oversized upstream responses cleanly
+    class _FakeStreamResp:
+        status_code = 200
+        headers = httpx.Headers({"content-type": "text/plain", "content-encoding": "gzip"})
+        request = httpx.Request("GET", "https://example.com")
+
+        def __init__(self, chunks: list[bytes]) -> None:
+            self._chunks = chunks
+
+        async def aiter_bytes(self):
+            for c in self._chunks:
+                yield c
+
+    small = asyncio.run(uproxy._read_bounded_response(_FakeStreamResp([b"hello ", b"world"]), max_bytes=32))
+    assert small is not None
+    assert small.text == "hello world"
+    assert "content-encoding" not in {k.lower() for k in small.headers}
+
+    oversized = asyncio.run(uproxy._read_bounded_response(_FakeStreamResp([b"x" * 20, b"y" * 20]), max_bytes=32))
+    assert oversized is None
+
 
