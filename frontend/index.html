@@ -208,7 +208,7 @@
                       <span class="layer-btn-name">GhostDOM</span>
                       <span class="layer-btn-plane">Plane A &middot; DOM</span>
                     </span>
-                    <span class="layer-btn-meta">Strips QA selectors, injects preload guard &amp; honeypots</span>
+                    <span class="layer-btn-meta">Strips QA selectors, continuous #__re-out guard &amp; honeypots</span>
                   </button>
 
                   <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="polymorphic">
@@ -216,7 +216,7 @@
                       <span class="layer-btn-name">Polymorphic API</span>
                       <span class="layer-btn-plane">Plane B &middot; JSON</span>
                     </span>
-                    <span class="layer-btn-meta">Session-bound HMAC keys, shuffling &amp; chaff fields</span>
+                    <span class="layer-btn-meta">Session HMAC keys, XOR values &amp; zero wire decode headers</span>
                   </button>
 
                   <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="sdui">
@@ -224,7 +224,7 @@
                       <span class="layer-btn-name">SDUI Paywall Gate</span>
                       <span class="layer-btn-plane">Plane B &middot; Auth</span>
                     </span>
-                    <span class="layer-btn-meta">Server-verified HMAC entitlements &amp; opaque blocks</span>
+                    <span class="layer-btn-meta">Server-verified entitlements &amp; signed SDUI action execution</span>
                   </button>
 
                   <button type="button" class="layer-btn" aria-pressed="false" data-diagram="1" data-node="spectator">
@@ -232,7 +232,7 @@
                       <span class="layer-btn-name">Hidden Spectator</span>
                       <span class="layer-btn-plane">Telemetry</span>
                     </span>
-                    <span class="layer-btn-meta">Passive risk scoring &amp; Trap-Street wm_* watermarks</span>
+                    <span class="layer-btn-meta">Composite IP+UA+Account risk &amp; Trap-Street wm_* watermarks</span>
                   </button>
                 </div>
               </div>
@@ -262,7 +262,7 @@
 
           <div class="diagram-inspector" aria-live="polite">
             <span id="d1-inspector-tag" class="inspector-tag">GhostDOM</span>
-            <span id="d1-inspector-copy" class="inspector-copy">Removes data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving ARIA semantics, then injects a pre-load fetch/XHR guard and invisible honeypot trap links.</span>
+            <span id="d1-inspector-copy" class="inspector-copy">Strips data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving ARIA semantics, then injects a continuous guard (window.__re setter trap, MutationObserver for #__re-out dumps, prototype/CDP checks, and zero-trajectory click telemetry).</span>
           </div>
         </div>
 
@@ -301,14 +301,14 @@
                       <span class="layer-btn-name">Universal Proxy</span>
                       <span class="layer-btn-plane">Any Stack</span>
                     </span>
-                    <span class="layer-btn-meta">/proxy/target &middot; SSRF guard, .map quarantine, asset passthrough</span>
+                    <span class="layer-btn-meta">/proxy/target &middot; session-scoped, DNS SSRF guard &amp; asset rewrite</span>
                   </button>
                   <button type="button" class="layer-btn" aria-pressed="false" data-diagram="2" data-node="middleware">
                     <span class="layer-btn-top">
                       <span class="layer-btn-name">FastAPI Middleware</span>
                       <span class="layer-btn-plane">1-Line Python</span>
                     </span>
-                    <span class="layer-btn-meta">NoCopyShieldMiddleware &middot; preserves headers &amp; cookies</span>
+                    <span class="layer-btn-meta">Contract-safe default mode + opt-in compiled polymorphic decoder</span>
                   </button>
                 </div>
               </div>
@@ -332,7 +332,7 @@
 
           <div class="diagram-inspector" aria-live="polite">
             <span id="d2-inspector-tag" class="inspector-tag">Universal Proxy</span>
-            <span id="d2-inspector-copy" class="inspector-copy">Sits in front of any React, Next.js, Vue, Node, or Python app via /proxy/target—validating public targets against SSRF, passing CSS/images untouched, and silently quarantining .map or .env probes.</span>
+            <span id="d2-inspector-copy" class="inspector-copy">Session-scoped reverse proxy (admin-token gated for global defaults) with DNS-resolved SSRF checks at register and fetch time, HTML/CSS root-relative asset rewriting, Authorization/Cookie forwarding, and silent .map quarantine.</span>
           </div>
         </div>
       </div>
@@ -441,7 +441,7 @@
                   <span class="badge badge-neutral">/proxy/target</span>
                 </div>
                 <p class="stage-card-summary">
-                  Register any public HTTPS origin. Loopback, RFC1918, and cloud metadata IPs are rejected before upstream connection.
+                  Register any public HTTPS origin scoped strictly to your session (global defaults require <code class="inline-code">X-Shield-Admin-Token</code>). Loopback, RFC1918, metadata IPs, and DNS-rebinding hosts are rejected at registration and fetch time.
                 </p>
                 <form id="proxy-register-form" class="form-stack">
                   <label class="form-field">
