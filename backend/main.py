@@ -189,7 +189,6 @@ async def run_visual_attack(target: str = Query(default="fixture")) -> dict[str,
             unp_bundle = unp_html_text
             pro_bundle = pro_html_resp.text
 
-        # Parse DOM & Traps
         unp_soup = BeautifulSoup(unp_html_text, "html.parser")
         pro_soup = BeautifulSoup(pro_html_resp.text, "html.parser")
         unp_testids = [t.attrs["data-testid"] for t in unp_soup.find_all(attrs={"data-testid": True})]
@@ -197,13 +196,11 @@ async def run_visual_attack(target: str = Query(default="fixture")) -> dict[str,
         trap_links = [a.attrs["href"] for a in pro_soup.find_all("a", href=True) if "__trap" in a.attrs["href"]]
         has_client_guard = bool(pro_soup.find("script", attrs={"data-nocopy-guard": "1"}))
 
-        # Automated scraper follows hidden trap link if discovered
         trap_result = None
         if trap_links:
             trap_resp = await internal_client.get(trap_links[0], headers=pro_headers)
             trap_result = _safe_json(trap_resp)
 
-        # Probe APIs after DOM/trap phase
         pro_api_resp = await internal_client.get(pro_api_path, headers=pro_headers)
         pro_sdui_resp = await internal_client.get(pro_sdui_path, headers=pro_headers)
 
