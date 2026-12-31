@@ -1,4 +1,4 @@
-# NoCopy — Anti-REA Shield
+# NoCopy 
 
 > **Deterministic, zero-LLM runtime defense gateway protecting SaaS frontends, APIs, and paid workflows against AI-assisted reverse engineering (`morluto/rea`, `alextnetto/res`, DOM/API scrapers).**
 
