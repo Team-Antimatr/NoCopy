@@ -122,6 +122,23 @@ Run the automated recon comparison script against a running server:
 .\.venv\Scripts\python.exe -m harness.rea_recon
 ```
 
+### Zero-Source-Retention Next.js / Web CLI Scanner (`@nocopy/cli`)
+
+Run 100% local, zero-dependency static Cloneability & IP Exposure audits against Next.js, Vite, and Web repositories (evaluating `D1–D6` against `morluto/rea`, `alextnetto/res`, logged-off API scraping, and DTSA readiness):
+
+```powershell
+# Audit the unprotected Next.js BenchApp and export an executive HTML + SARIF report
+node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html --sarif nocopy-posture.sarif
+
+# Compare unprotected vs. hardened Next.js BenchApp posture delta
+node packages/cli/bin/nocopy.mjs compare ./benchapp/unprotected ./benchapp/hardened --html nocopy-delta.html
+
+# Verify the CLI suite
+node --test packages/cli/test/cli.test.mjs
+```
+
+See [packages/cli/README.md](packages/cli/README.md) for CI gating (`--fail-on critical`) and `nocopy init`.
+
 ### Drop-in FastAPI Middleware
 
 `NoCopyShieldMiddleware` defaults to `api_mode="compatible"` so existing frontends keep working without changes while still getting GhostDOM, continuous client tamper handling (`/__shield/signal`), composite risk scoring, honeypots (`/__trap/*`), and shadow decoys. Pass `api_mode="polymorphic"` to enable per-session key scrambling and compiled JS decoders (`/__shield/decoder.js`).
