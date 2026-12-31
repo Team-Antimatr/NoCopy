@@ -9,3 +9,5 @@ services:
         value: 3.11.9
       - key: NOCOPY_SECRET_SALT
         generateValue: true
+      - key: NOCOPY_ADMIN_TOKEN
+        generateValue: true
