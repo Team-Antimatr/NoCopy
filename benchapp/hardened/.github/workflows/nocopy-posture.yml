@@ -11,4 +11,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run NoCopy Zero-Source-Retention Audit
-        run: npx @nocopy/cli scan . --fail-on critical --sarif nocopy-posture.sarif
+        run: node packages/cli/bin/nocopy.mjs scan . --fail-on critical --sarif nocopy-posture.sarif
