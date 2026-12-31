@@ -7,36 +7,57 @@ client JS bundles hold opaque action tokens instead of business rules.
 from collections.abc import Callable
 import hashlib
 import hmac
+import time
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.config import SECRET_SALT
+from backend.config import SDUI_ACTION_TOKEN_TTL_SECONDS, SECRET_SALT
 from backend.models import SessionRecord
 from backend.orchestrator import log_trace
 
 ActionHandler = Callable[[SessionRecord, dict[str, Any]], dict[str, Any]]
 
 
-def sign_action_token(session_id: str, action_id: str, plan: str) -> str:
-    """Create a session- and plan-bound HMAC action token for server-side SDUI execution."""
+def sign_action_token(
+    session_id: str,
+    action_id: str,
+    plan: str,
+    ttl_seconds: int = SDUI_ACTION_TOKEN_TTL_SECONDS,
+    now_ts: int | None = None,
+) -> str:
+    """Create a session-, plan-, and expiry-bound HMAC action token for server-side SDUI execution."""
     clean_plan = "pro" if plan == "pro" else "free"
+    base_ts = int(time.time()) if now_ts is None else int(now_ts)
+    exp_ts = base_ts + max(1, int(ttl_seconds))
     sig = hmac.new(
         SECRET_SALT.encode("utf-8"),
-        f"sdui_act:{session_id}:{action_id}:{clean_plan}".encode("utf-8"),
+        f"sdui_act:{session_id}:{action_id}:{clean_plan}:{exp_ts}".encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()[:24]
-    return f"{action_id}.{clean_plan}.{sig}"
+    return f"{action_id}.{clean_plan}.{exp_ts}.{sig}"
 
 
-def verify_action_token(token: str | None, session_id: str) -> tuple[str, str] | None:
-    """Verify an SDUI action token against session_id and return (action_id, plan) or None."""
-    if not token or token.count(".") != 2:
+def verify_action_token(
+    token: str | None,
+    session_id: str,
+    now_ts: int | None = None,
+) -> tuple[str, str] | None:
+    """Verify an SDUI action token against session_id and expiry, returning (action_id, plan) or None."""
+    if not token or token.count(".") != 3:
         return None
-    action_id, plan, sig = token.split(".", 2)
-    if plan not in ("free", "pro") or not action_id:
+    action_id, plan, exp_raw, sig = token.split(".", 3)
+    if plan not in ("free", "pro") or not action_id or not exp_raw.isdigit():
         return None
-    expected_sig = sign_action_token(session_id, action_id, plan).split(".", 2)[2]
+    exp_ts = int(exp_raw)
+    current_ts = int(time.time()) if now_ts is None else int(now_ts)
+    if current_ts > exp_ts:
+        return None
+    expected_sig = hmac.new(
+        SECRET_SALT.encode("utf-8"),
+        f"sdui_act:{session_id}:{action_id}:{plan}:{exp_ts}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:24]
     if hmac.compare_digest(sig, expected_sig):
         return action_id, plan
     return None
