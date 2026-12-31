@@ -207,7 +207,6 @@ class NoCopyShieldMiddleware(BaseHTTPMiddleware):
             response.headers[SESSION_HEADER_NAME] = session_id
             return response
 
-        # Buffer response body for deterministic transformation
         body_chunks = [chunk async for chunk in response.body_iterator]
         raw_bytes = b"".join(body_chunks)
 
@@ -253,7 +252,6 @@ class NoCopyShieldMiddleware(BaseHTTPMiddleware):
                 resp.set_cookie(SESSION_COOKIE_NAME, session_id, httponly=True, samesite="lax")
                 return resp
 
-            # JSON API response
             try:
                 raw_json = json.loads(raw_bytes.decode("utf-8"))
             except (ValueError, UnicodeDecodeError):
