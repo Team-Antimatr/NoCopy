@@ -1,4 +1,4 @@
-"""Module 1: GhostDOM & Honeypot Gate (Plane A — DOM & Browser Trap)."""
+"""GhostDOM attribute stripping, continuous browser integrity guard, and honeypot traps."""
 
 import json
 import re
@@ -180,19 +180,18 @@ def transform_html(
     head_or_body = soup.head if soup.head else soup.body
     insert_idx = 0
 
-    # Pre-load continuous integrity guard (inserted at top of <head> when present)
+    # Insert at <head> start so native fetch/XHR/Response references are captured before page scripts run.
     if inject_client_guard and head_or_body is not None:
         guard_tag = soup.new_tag("script", attrs={"data-nocopy-guard": "1"})
         guard_tag.string = _build_preload_integrity_script(safe_sid, signal_endpoint)
         head_or_body.insert(insert_idx, guard_tag)
         insert_idx += 1
 
-    # Single-use compiled per-session polymorphic decoder runtime (never leaks plaintext key headers)
     if decoder_script_url and head_or_body is not None:
         dec_tag = soup.new_tag("script", attrs={"src": decoder_script_url, "data-nocopy-decoder": "1"})
         head_or_body.insert(insert_idx, dec_tag)
 
-    # Inject invisible CSS-hidden honeypot link & button that humans never see/click
+    # Offscreen + aria-hidden so neither sighted users nor screen readers encounter trap controls.
     trap_container = soup.new_tag(
         "div",
         attrs={
