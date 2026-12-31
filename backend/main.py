@@ -628,6 +628,7 @@ def spectator_radar(request: Request, db: Session = Depends(get_db)) -> list[dic
 def reset_demo_state(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
     """Clear sessions, composite risk profiles, proxy targets, decoder nonces, and trace logs (admin-only in prod)."""
     _require_admin(request)
+    _enforce_demo_rate_limit(request, bucket="admin_reset")
     db.execute(delete(TraceLog))
     db.execute(delete(PolymorphicMapping))
     db.execute(delete(DecoderNonce))
