@@ -54,9 +54,9 @@ function severityBar(sev, paint) {
 }
 
 function effortBadge(band, paint) {
-  if (band === "< 1 hour") return paint(` ${band} `, ANSI.bold, ANSI.redBg, ANSI.red);
-  if (band === "1–3 days") return paint(` ${band} `, ANSI.bold, ANSI.amberBg, ANSI.amber);
-  if (band === "1–4 weeks") return paint(` ${band} `, ANSI.bold, ANSI.blueBg, ANSI.blue);
+  if (band === "Automated < 1 hr extraction") return paint(` ${band} `, ANSI.bold, ANSI.redBg, ANSI.red);
+  if (band === "Scripted recon exposed") return paint(` ${band} `, ANSI.bold, ANSI.amberBg, ANSI.amber);
+  if (band === "Partial surface exposed") return paint(` ${band} `, ANSI.bold, ANSI.blueBg, ANSI.blue);
   return paint(` ${band} `, ANSI.bold, ANSI.greenBg, ANSI.green);
 }
 
@@ -111,10 +111,10 @@ export function renderTerminalReport(result, options = {}) {
     )}`
   );
   lines.push(
-    `  ${paint("AI Attacker Effort Band:", ANSI.muted)} ${effortBadge(result.effortBand, paint)}  ${
+    `  ${paint("Extraction Posture:", ANSI.muted)} ${effortBadge(result.effortBand, paint)}  ${
       result.p0GateTriggered
-        ? paint("▲ P0 Remediation Gate Triggered", ANSI.bold, ANSI.red)
-        : paint("✓ No P0 Critical Leaks", ANSI.bold, ANSI.green)
+        ? paint("▲ Critical Static/API Leak Present", ANSI.bold, ANSI.red)
+        : paint("✓ No Critical Leaks", ANSI.bold, ANSI.green)
     }`
   );
   lines.push("");
@@ -173,7 +173,7 @@ export function renderTerminalReport(result, options = {}) {
 
   const d6 = result.dimensions.find((d) => d.id === "D6");
   if (d6 && d6.advisory) {
-    lines.push(`  ${paint("HONEST BOUNDARY (D6 · BARAK'S THEOREM & CLEAN-ROOM LIMITS)", ANSI.bold, ANSI.violetSoft)}`);
+    lines.push(`  ${paint("SCOPE BOUNDARY (D6 · CLIENT-SIDE & CLEAN-ROOM LIMITS)", ANSI.bold, ANSI.violetSoft)}`);
     lines.push(`  ${paint(d6.advisory, ANSI.muted)}`);
     lines.push("");
   }
@@ -205,14 +205,14 @@ export function renderTerminalComparison(comp, options = {}) {
     } findings)`
   );
   lines.push(
-    `  ${paint("Attacker Effort Uplift:", ANSI.muted)} ${effortBadge(
+    `  ${paint("Extraction Posture:", ANSI.muted)} ${effortBadge(
       comp.before.effortBand,
       paint
     )}  ${paint("━━▶", ANSI.bold, ANSI.violet)}  ${effortBadge(comp.after.effortBand, paint)}`
   );
   lines.push(
     `  ${paint("Delta:", ANSI.muted)}  ${paint(
-      `-${comp.resolvedCount} findings eliminated`,
+      `${comp.resolvedCount}/${comp.before.findings.length} static & API leaks eliminated`,
       ANSI.bold,
       ANSI.green
     )} · ${paint(`${comp.remainingCount} remaining`, ANSI.white)}`
