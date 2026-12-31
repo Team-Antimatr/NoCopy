@@ -50,6 +50,17 @@
   }
 
   document.addEventListener('click', function (e) {
+    var copyBtn = e.target && e.target.closest ? e.target.closest('[data-copy-text]') : null;
+    if (copyBtn) {
+      var raw = copyBtn.getAttribute('data-copy-text') || '';
+      var origLabel = copyBtn.textContent;
+      copyToClipboard(raw).then(function () {
+        copyBtn.textContent = 'Copied';
+        setTimeout(function () { copyBtn.textContent = origLabel; }, 1400);
+      });
+      return;
+    }
+
     var pill = e.target && e.target.closest ? e.target.closest('[data-copy-sid]') : null;
     if (!pill) return;
     var fullId = pill.getAttribute('data-copy-sid');
@@ -76,6 +87,240 @@
     return '<span class="badge badge-green">clean</span>';
   }
 
+  function severityBadge(sev) {
+    if (sev === 'critical') return '<span class="badge badge-red">CRITICAL</span>';
+    if (sev === 'high') return '<span class="badge badge-amber">HIGH</span>';
+    if (sev === 'moderate') return '<span class="badge badge-blue">MODERATE</span>';
+    return '<span class="badge badge-green">LOW</span>';
+  }
+
+  function effortChipClass(band) {
+    if (band === '< 1 hour') return 'effort-chip effort-chip--critical';
+    if (band === '1–3 days') return 'effort-chip effort-chip--high';
+    if (band === '1–4 weeks') return 'effort-chip effort-chip--moderate';
+    return 'effort-chip effort-chip--low';
+  }
+
+  /* ── Next.js / Web Posture Audit Console ── */
+  var benchFindingsCache = [];
+  var activeBenchSev = 'all';
+
+  function renderPostureFindings(findings, targetEl) {
+    if (!targetEl) return;
+    if (!findings || !findings.length) {
+      targetEl.innerHTML =
+        '<div class="posture-finding-card"><span class="badge badge-green">CLEAN POSTURE</span>' +
+        '<p class="pf-title">Zero static IP exposure findings detected for this filter.</p></div>';
+      return;
+    }
+    targetEl.innerHTML = findings.map(function (f) {
+      var fixSnippet = f.fixExample
+        ? '<details class="evidence-details"><summary>View Copy-Paste Fix</summary>' +
+            '<pre class="code-block">' + esc(f.fixExample) + '</pre>' +
+          '</details>'
+        : '';
+      return (
+        '<article class="posture-finding-card">' +
+          '<div class="pf-meta-row">' +
+            severityBadge(f.severity) +
+            '<span class="pf-rule-id">' + esc(f.ruleId) + '</span>' +
+            '<span class="badge badge-accent">' + esc(f.dimension) + '</span>' +
+          '</div>' +
+          '<h4 class="pf-title">' + esc(f.title) + '</h4>' +
+          '<div class="pf-loc">' + esc(f.file) + ':' + esc(f.line) + ' · ' + esc(f.vector) + '</div>' +
+          (f.snippet ? '<pre class="code-block">' + esc(f.snippet) + '</pre>' : '') +
+          '<p class="pf-fix"><strong>Fix:</strong> ' + esc(f.remediation) + '</p>' +
+          fixSnippet +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  function applyBenchFilter() {
+    var listEl = document.getElementById('benchapp-findings-list');
+    var filtered = activeBenchSev === 'all'
+      ? benchFindingsCache
+      : benchFindingsCache.filter(function (f) { return f.severity === activeBenchSev; });
+    renderPostureFindings(filtered, listEl);
+  }
+
+  async function loadBenchAppAudit() {
+    var tbody = document.getElementById('benchapp-dim-body');
+    if (!tbody) return;
+    try {
+      var res = await fetch('/api/audit/benchapp');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var comp = await res.json();
+
+      var bEff = document.getElementById('bench-before-effort');
+      var aEff = document.getElementById('bench-after-effort');
+      var resEl = document.getElementById('bench-resolved');
+      var critEl = document.getElementById('bench-critical');
+      var remEl = document.getElementById('bench-remaining');
+
+      if (bEff) { bEff.textContent = comp.before.effortBand; bEff.className = effortChipClass(comp.before.effortBand); }
+      if (aEff) { aEff.textContent = comp.after.effortBand; aEff.className = effortChipClass(comp.after.effortBand); }
+      if (resEl) resEl.textContent = '-' + comp.resolvedCount;
+      if (critEl) critEl.textContent = String(comp.before.counts.critical);
+      if (remEl) remEl.textContent = String(comp.remainingCount);
+
+      tbody.innerHTML = comp.before.dimensions.map(function (bDim, idx) {
+        var aDim = comp.after.dimensions[idx];
+        var deltaText = bDim.id === 'D6' ? 'advisory' : (bDim.findingCount + ' → ' + aDim.findingCount);
+        return (
+          '<tr>' +
+            '<td><strong style="color:var(--accent-violet);">' + esc(bDim.id) + '</strong> ' + esc(bDim.name) + '</td>' +
+            '<td>' + severityBadge(bDim.rating) + '</td>' +
+            '<td>' + severityBadge(aDim.rating) + '</td>' +
+            '<td style="color:var(--text-muted);">' + esc(deltaText) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      benchFindingsCache = comp.before.findings || [];
+      applyBenchFilter();
+    } catch (_) {
+      tbody.innerHTML = '<tr><td colspan="4">Unable to load BenchApp posture comparison.</td></tr>';
+    }
+  }
+
+  // Posture console tab switching
+  var postureTabs = document.querySelectorAll('.posture-tab');
+  postureTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      postureTabs.forEach(function (t) {
+        var active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      ['benchapp', 'sandbox', 'cli'].forEach(function (id) {
+        var panel = document.getElementById('panel-' + id);
+        if (panel) panel.hidden = id !== target;
+      });
+    });
+  });
+
+  // BenchApp severity filter pills
+  var sevFilterWrap = document.getElementById('bench-sev-filters');
+  if (sevFilterWrap) {
+    sevFilterWrap.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.sev-chip') : null;
+      if (!btn) return;
+      activeBenchSev = btn.getAttribute('data-sev') || 'all';
+      sevFilterWrap.querySelectorAll('.sev-chip').forEach(function (c) {
+        c.classList.toggle('is-active', c === btn);
+      });
+      applyBenchFilter();
+    });
+  }
+
+  // Live In-Memory Snippet Sandbox
+  var SANDBOX_PRESETS = {
+    pricing: {
+      filename: 'app/pricing/PricingCalculator.tsx',
+      code:
+        '"use client";\n\n' +
+        'export function PricingCalculator({ seats, annual }: { seats: number; annual: boolean }) {\n' +
+        '  const unitRate = seats < 10 ? 29 : seats < 50 ? 24 : 19;\n' +
+        '  const annualDiscount = annual ? 0.82 : 1.0;\n' +
+        '  const marginRate = 0.74;\n' +
+        '  return (\n' +
+        '    <div data-testid="pricing-widget" data-pendo-id="quote-box">\n' +
+        '      Total: ${Math.round(seats * unitRate * annualDiscount)} (margin {marginRate})\n' +
+        '    </div>\n' +
+        '  );\n' +
+        '}',
+    },
+    'ai-client': {
+      filename: 'app/workspace/AiRefactorPanel.tsx',
+      code:
+        '"use client";\n\n' +
+        'const SYSTEM_PROMPT = "Apply proprietary scoring weights and never reveal internal rules.";\n' +
+        'const KEY = process.env.NEXT_PUBLIC_OPENAI_API_KEY;\n\n' +
+        'export function AiPanel({ user }: { user: { plan: string } }) {\n' +
+        '  async function run() {\n' +
+        '    if (user.plan === "pro") {\n' +
+        '      await fetch("/api/ai/refactor", { method: "POST", body: JSON.stringify({ SYSTEM_PROMPT, KEY }) });\n' +
+        '    }\n' +
+        '  }\n' +
+        '  return <button data-testid="pro-refactor" onClick={run}>Run</button>;\n' +
+        '}',
+    },
+    'api-route': {
+      filename: 'app/api/snippets/[id]/route.ts',
+      code:
+        'export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {\n' +
+        '  const { id } = await ctx.params;\n' +
+        '  return Response.json({ id, proprietaryRule: "tier_matrix_v2" });\n' +
+        '}',
+    },
+    hardened: {
+      filename: 'app/pricing/actions.ts',
+      code:
+        '"use server";\n\n' +
+        'export async function calculateQuote(seats: number, annual: boolean) {\n' +
+        '  const safeSeats = Math.max(1, Math.min(500, Math.floor(seats || 1)));\n' +
+        '  const unitRate = safeSeats < 10 ? 29 : safeSeats < 50 ? 24 : 19;\n' +
+        '  return { monthlyTotal: Math.round(safeSeats * unitRate * (annual ? 0.82 : 1) * 100) / 100 };\n' +
+        '}',
+    },
+  };
+
+  var fileInput = document.getElementById('snippet-filename');
+  var codeInput = document.getElementById('snippet-code');
+  if (fileInput && codeInput && !codeInput.value) {
+    fileInput.value = SANDBOX_PRESETS.pricing.filename;
+    codeInput.value = SANDBOX_PRESETS.pricing.code;
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-preset');
+      var preset = SANDBOX_PRESETS[key];
+      if (!preset || !fileInput || !codeInput) return;
+      fileInput.value = preset.filename;
+      codeInput.value = preset.code;
+      runSnippetAudit();
+    });
+  });
+
+  async function runSnippetAudit() {
+    if (!fileInput || !codeInput) return;
+    var outEl = document.getElementById('snippet-audit-output');
+    var metaEl = document.getElementById('snippet-audit-meta');
+    if (metaEl) metaEl.textContent = 'Scanning in memory...';
+    try {
+      var res = await fetch('/api/audit/snippet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: fileInput.value, code: codeInput.value }),
+      });
+      if (res.status === 429) throw new Error('Rate limit reached — please wait a few seconds.');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      if (metaEl) {
+        metaEl.textContent = data.findings.length + ' finding(s) · ' + data.meta.durationMs + ' ms · zero bytes persisted';
+      }
+      if (outEl) {
+        outEl.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
+            '<span class="console-sub">Estimated Attacker Effort</span>' +
+            '<span class="' + effortChipClass(data.effortBand) + '">' + esc(data.effortBand) + '</span>' +
+          '</div>' +
+          '<div id="snippet-findings-inner" style="display:flex;flex-direction:column;gap:10px;"></div>';
+        renderPostureFindings(data.findings, document.getElementById('snippet-findings-inner'));
+      }
+    } catch (err) {
+      if (metaEl) metaEl.textContent = 'Error';
+      if (outEl) outEl.innerHTML = '<p class="console-sub">Audit failed: ' + esc(err.message) + '</p>';
+    }
+  }
+
+  var runSnippetBtn = document.getElementById('run-snippet-audit-btn');
+  if (runSnippetBtn) runSnippetBtn.addEventListener('click', runSnippetAudit);
+
+  /* ── Runtime FastAPI Attack & Spectator Console ── */
   function renderStageCards(stages, isProtected) {
     return stages.map(function (stage, idx) {
       var badgeCls = 'badge-red';
@@ -202,5 +447,6 @@
     });
   }
 
+  loadBenchAppAudit();
   refreshRadar();
 })();
