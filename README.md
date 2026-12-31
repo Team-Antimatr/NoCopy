@@ -138,8 +138,6 @@ app.add_middleware(
 )
 ```
 
-For agent-assisted integration rules, see [AGENTS.md](AGENTS.md) and [docs/Anti-REA-Shield-Architecture.pdf](docs/Anti-REA-Shield-Architecture.pdf).
-
 ## Configuration
 
 | Variable | Default | Purpose |
