@@ -221,7 +221,7 @@ RULES: dict[str, dict[str, str]] = {
         "title": "No CI IP-posture gate or build audit trail configured",
         "vector": "DTSA (18 U.S.C. § 1836) & EU Trade Secrets 'Reasonable Measures'",
         "summary": "No CI workflow enforces continuous IP leak checks or build provenance logging. Trade-secret litigation requires documented ongoing 'reasonable measures'.",
-        "remediation": "Run `npx @nocopy/cli init --write` to add a GitHub Action that gates PRs on Critical IP leaks and archives SARIF posture artifacts per release.",
+        "remediation": "Run `node packages/cli/bin/nocopy.mjs init . --write` to add a GitHub Action that gates PRs on Critical IP leaks and archives SARIF posture artifacts per release.",
     },
 }
 
@@ -565,7 +565,7 @@ def _scan_files_list(
                     "NC-D5-002",
                     file=".github/workflows/",
                     line=1,
-                    snippet="No automated CI IP-posture workflow detected (run `npx @nocopy/cli init`)",
+                    snippet="No automated CI IP-posture workflow detected (run `node packages/cli/bin/nocopy.mjs init`)",
                 )
             )
 
@@ -602,17 +602,17 @@ def _scan_files_list(
     by_id = {d["id"]: d["rating"] for d in dimensions}
     p0_gate = by_id["D1"] == "critical" or by_id["D2"] == "critical" or by_id["D4"] == "critical"
     if p0_gate:
-        effort_band = "< 1 hour"
+        effort_band = "Automated < 1 hr extraction"
     else:
         core_ratings = [by_id[k] for k in ("D1", "D2", "D3", "D4", "D5")]
         high_dims = sum(1 for r in core_ratings if r in ("high", "critical"))
         mod_dims = sum(1 for r in core_ratings if r == "moderate")
         if high_dims >= 2 or counts["high"] >= 3:
-            effort_band = "1–3 days"
+            effort_band = "Scripted recon exposed"
         elif high_dims >= 1 or mod_dims >= 2:
-            effort_band = "1–4 weeks"
+            effort_band = "Partial surface exposed"
         else:
-            effort_band = "3–12+ months"
+            effort_band = "Blocked (manual rebuild required)"
 
     duration_ms = max(0.5, round((time.perf_counter() - started) * 1000.0, 1))
     return {
@@ -747,11 +747,11 @@ def _badge_html(rating: str) -> str:
 
 
 def _effort_cls(band: str) -> str:
-    if band == "< 1 hour":
+    if band == "Automated < 1 hr extraction":
         return "effort-critical"
-    if band == "1–3 days":
+    if band == "Scripted recon exposed":
         return "effort-high"
-    if band == "1–4 weeks":
+    if band == "Partial surface exposed":
         return "effort-moderate"
     return "effort-low"
 
@@ -808,7 +808,7 @@ def render_executive_html(result: dict[str, Any], comparison: dict[str, Any] | N
             </div>
           </div>
           <div class="delta-metrics">
-            <div class="metric-tile"><span class="metric-label">Findings Eliminated</span><span class="metric-val val-green">-{comparison['resolvedCount']} ({red_pct}%)</span></div>
+            <div class="metric-tile"><span class="metric-label">Static &amp; API Leaks Eliminated</span><span class="metric-val val-green">{comparison['resolvedCount']}/{b_len} ({red_pct}%)</span></div>
             <div class="metric-tile"><span class="metric-label">Before Findings</span><span class="metric-val val-red">{b_len}</span></div>
             <div class="metric-tile"><span class="metric-label">After Findings</span><span class="metric-val val-white">{len(comparison['after']['findings'])}</span></div>
             <div class="metric-tile"><span class="metric-label">Rule Classes Cleared</span><span class="metric-val val-violet">{len(comparison['resolvedRuleIds'])}</span></div>
@@ -849,8 +849,8 @@ def render_executive_html(result: dict[str, Any], comparison: dict[str, Any] | N
     )
     d6 = next((d for d in result["dimensions"] if d["id"] == "D6"), None)
     d6_html = (
-        f'<section class="card advisory-card"><p class="eyebrow">D6 · HONEST TECHNICAL BOUNDARY ADVISORY</p>'
-        f"<h2>What Code Security Cannot Defend (Barak's Theorem &amp; Clean-Room Law)</h2>"
+        f'<section class="card advisory-card"><p class="eyebrow">D6 · SCOPE BOUNDARY ADVISORY</p>'
+        f"<h2>What Static &amp; Runtime Hardening Cannot Stop (Client-Side &amp; Clean-Room Limits)</h2>"
         f'<p style="margin:10px 0 0;color:#e2d4f8;font-size:14px;">{_esc(d6["advisory"])}</p></section>'
         if d6 and d6.get("advisory")
         else ""
@@ -948,7 +948,7 @@ def render_executive_html(result: dict[str, Any], comparison: dict[str, Any] | N
         <div class="meta-row">{stack_chips}<span class="meta-chip">{active['meta']['filesScanned']} files scanned</span><span class="meta-chip">{active['meta']['durationMs']} ms</span></div>
       </div>
       <div class="effort-box">
-        <div class="effort-label">Estimated AI Attacker Effort Band</div>
+        <div class="effort-label">Automated Extraction Posture</div>
         <div class="effort-pill {_effort_cls(result['effortBand'])}">{_esc(result['effortBand'])}</div>
         <p class="gate-note">{_esc(gate_note)}</p>
       </div>
