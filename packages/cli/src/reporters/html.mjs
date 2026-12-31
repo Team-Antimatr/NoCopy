@@ -41,9 +41,9 @@ function badgeHtml(rating) {
 }
 
 function effortBadgeClass(band) {
-  if (band === "< 1 hour") return "effort-critical";
-  if (band === "1–3 days") return "effort-high";
-  if (band === "1–4 weeks") return "effort-moderate";
+  if (band === "Automated < 1 hr extraction") return "effort-critical";
+  if (band === "Scripted recon exposed") return "effort-high";
+  if (band === "Partial surface exposed") return "effort-moderate";
   return "effort-low";
 }
 
@@ -106,8 +106,8 @@ function renderComparisonSection(comp) {
       </div>
       <div class="delta-metrics">
         <div class="metric-tile">
-          <span class="metric-label">Findings Eliminated</span>
-          <span class="metric-val val-green">-${comp.resolvedCount} (${reductionPct}%)</span>
+          <span class="metric-label">Static &amp; API Leaks Eliminated</span>
+          <span class="metric-val val-green">${comp.resolvedCount}/${comp.before.findings.length} (${reductionPct}%)</span>
         </div>
         <div class="metric-tile">
           <span class="metric-label">Before Findings</span>
@@ -458,12 +458,12 @@ export function renderHtmlReport(result, comparison = null) {
           </div>
         </div>
         <div class="effort-box">
-          <div class="effort-label">Estimated AI Attacker Effort Band</div>
+          <div class="effort-label">Automated Extraction Posture</div>
           <div class="effort-pill ${effortBadgeClass(result.effortBand)}">${esc(result.effortBand)}</div>
           <p class="gate-note">${
             result.p0GateTriggered
-              ? "P0 Remediation Gate Triggered — Critical client/API leak present"
-              : "No P0 Critical static or logged-off API leaks detected"
+              ? "Critical static or logged-off API leak present"
+              : "No critical static or logged-off API leaks detected"
           }</p>
         </div>
       </section>
@@ -512,8 +512,8 @@ export function renderHtmlReport(result, comparison = null) {
       ${
         d6 && d6.advisory
           ? `<section class="card advisory-card">
-              <p class="eyebrow">D6 · HONEST TECHNICAL BOUNDARY ADVISORY</p>
-              <h2>What Code Security Cannot Defend (Barak's Theorem &amp; Clean-Room Law)</h2>
+              <p class="eyebrow">D6 · SCOPE BOUNDARY ADVISORY</p>
+              <h2>What Static &amp; Runtime Hardening Cannot Stop (Client-Side &amp; Clean-Room Limits)</h2>
               <p style="margin:10px 0 0;color:#e2d4f8;font-size:14px;">${esc(d6.advisory)}</p>
             </section>`
           : ""
