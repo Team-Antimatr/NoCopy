@@ -1,4 +1,4 @@
-"""Automated verification for Anti-REA Shield (NoCopy) Phase 1 Backend MVP."""
+"""Core GhostDOM, polymorphic API, honeypot, and SDUI verification."""
 
 import base64
 
