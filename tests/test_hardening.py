@@ -694,3 +694,66 @@ def test_demo_rate_limit_security_headers_and_bounded_upstream_reader(monkeypatc
     assert oversized is None
 
 
+def test_live_benchapp_posture_audit_html_report_and_zero_retention_snippet():
+    with TestClient(app) as client:
+        # 1. Live Next.js BenchApp Before vs After comparison
+        comp_resp = client.get("/api/audit/benchapp")
+        assert comp_resp.status_code == 200
+        comp = comp_resp.json()
+        assert comp["before"]["effortBand"] == "< 1 hour"
+        assert comp["after"]["effortBand"] == "3–12+ months"
+        assert comp["resolvedCount"] == 17
+        assert comp["remainingCount"] == 0
+
+        # 2. Live self-contained Executive HTML Report (compare, unprotected, hardened)
+        for mode in ("compare", "unprotected", "hardened"):
+            rep = client.get(f"/api/audit/benchapp/report.html?mode={mode}")
+            assert rep.status_code == 200
+            assert "text/html" in rep.headers["content-type"]
+            assert "ZERO-SOURCE-RETENTION" in rep.text
+            assert '<svg viewBox="0 0 690' in rep.text
+
+        # 3. Live in-memory snippet sandbox catches client leaks and writes ZERO trace logs
+        leaky = client.post(
+            "/api/audit/snippet",
+            json={
+                "filename": "app/workspace/AiPanel.tsx",
+                "code": (
+                    '"use client";\n'
+                    'const SYSTEM_PROMPT = "secret prompt";\n'
+                    'export function Panel({ user }: any) {\n'
+                    '  if (user.plan === "pro") return <div data-testid="pro-box">ok</div>;\n'
+                    "  return null;\n"
+                    "}\n"
+                ),
+            },
+        )
+        assert leaky.status_code == 200
+        leaky_data = leaky.json()
+        rule_ids = {f["ruleId"] for f in leaky_data["findings"]}
+        assert "NC-D2-001" in rule_ids
+        assert "NC-D2-002" in rule_ids
+        assert "NC-D3-001" in rule_ids
+        assert client.get("/api/logs").json() == []
+
+        # 4. Hardened Server Action snippet scans cleanly with 0 findings
+        clean = client.post(
+            "/api/audit/snippet",
+            json={
+                "filename": "app/pricing/actions.ts",
+                "code": '"use server";\nexport async function quote(seats: number) { return seats * 24; }\n',
+            },
+        )
+        assert clean.status_code == 200
+        assert clean.json()["findings"] == []
+
+        # 5. Upgraded landing page drops hackathon copy and wires live posture explorer
+        home = client.get("/")
+        assert home.status_code == 200
+        assert "Hackmas 2026" not in home.text
+        assert "/api/audit/benchapp/report.html" in home.text
+        assert "panel-benchapp" in home.text
+        assert "panel-sandbox" in home.text
+
+
+
