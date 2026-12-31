@@ -19,7 +19,7 @@ export function renderMarkdownReport(result, comparison = null) {
   lines.push(
     `> **Zero-Source-Retention:** Executed 100% locally (${result.meta.filesScanned} files in ${result.meta.durationMs} ms) · **Stack:** ${result.meta.stack.join(
       ", "
-    )} · **Estimated AI Attacker Effort:** \`${result.effortBand}\``
+    )} · **Automated Extraction Posture:** \`${result.effortBand}\``
   );
   lines.push("");
 
@@ -35,7 +35,7 @@ export function renderMarkdownReport(result, comparison = null) {
     }
     lines.push("");
     lines.push(
-      `**Attacker Effort Uplift:** \`${comparison.before.effortBand}\` → \`${comparison.after.effortBand}\` (**-${comparison.resolvedCount}** findings resolved)`
+      `**Extraction Posture:** \`${comparison.before.effortBand}\` → \`${comparison.after.effortBand}\` (**${comparison.resolvedCount}/${comparison.before.findings.length}** static & API leaks eliminated)`
     );
     lines.push("");
   } else {
