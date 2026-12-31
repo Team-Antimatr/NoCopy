@@ -22,12 +22,12 @@ const CLI_BIN = path.resolve(__dirname, "../bin/nocopy.mjs");
 const BENCH_UNPROTECTED = path.resolve(__dirname, "../../../benchapp/unprotected");
 const BENCH_HARDENED = path.resolve(__dirname, "../../../benchapp/hardened");
 
-test("scans unprotected Next.js BenchApp across D1-D5 and flags < 1 hour effort band", () => {
+test("scans unprotected Next.js BenchApp across D1-D5 and flags automated extraction", () => {
   const result = scanProject(BENCH_UNPROTECTED);
 
   assert.equal(result.meta.zeroSourceRetention, true);
   assert.ok(result.meta.stack.includes("Next.js (App Router)"));
-  assert.equal(result.effortBand, "< 1 hour");
+  assert.equal(result.effortBand, "Automated < 1 hr extraction");
   assert.equal(result.p0GateTriggered, true);
   assert.ok(result.counts.critical >= 5, `Expected >= 5 critical findings, got ${result.counts.critical}`);
 
@@ -51,29 +51,29 @@ test("scans unprotected Next.js BenchApp across D1-D5 and flags < 1 hour effort 
   }
 });
 
-test("scans hardened Next.js BenchApp cleanly with 0 findings and 3-12+ months effort band", () => {
+test("scans hardened Next.js BenchApp cleanly with 0 findings and blocked extraction posture", () => {
   const result = scanProject(BENCH_HARDENED);
 
   assert.equal(result.findings.length, 0, `Expected 0 findings, got: ${JSON.stringify(result.findings, null, 2)}`);
-  assert.equal(result.effortBand, "3–12+ months");
+  assert.equal(result.effortBand, "Blocked (manual rebuild required)");
   assert.equal(result.p0GateTriggered, false);
   assert.equal(result.meta.configSignals.stripsReactTestIdsInProd, true);
   assert.equal(result.meta.configSignals.hasCiPostureWorkflow, true);
 });
 
-test("compareProjects quantifies hardening uplift from < 1 hour to 3-12+ months", () => {
+test("compareProjects quantifies hardening delta from automated extraction to blocked", () => {
   const comp = compareProjects(BENCH_UNPROTECTED, BENCH_HARDENED);
 
-  assert.equal(comp.before.effortBand, "< 1 hour");
-  assert.equal(comp.after.effortBand, "3–12+ months");
+  assert.equal(comp.before.effortBand, "Automated < 1 hr extraction");
+  assert.equal(comp.after.effortBand, "Blocked (manual rebuild required)");
   assert.ok(comp.resolvedCount >= 12);
   assert.equal(comp.remainingCount, 0);
   assert.equal(comp.newCount, 0);
 
   const term = renderTerminalComparison(comp, { color: false });
   assert.match(term, /Before vs\. After Hardening Comparison/);
-  assert.match(term, /< 1 hour/);
-  assert.match(term, /3–12\+ months/);
+  assert.match(term, /Automated < 1 hr extraction/);
+  assert.match(term, /Blocked \(manual rebuild required\)/);
 });
 
 test("secret redactor masks synthetic provider tokens cleanly before display", () => {
@@ -110,7 +110,7 @@ test("emits valid SARIF 2.1.0, Markdown, ANSI terminal, and self-contained HTML 
 
   const term = renderTerminalReport(result, { color: false });
   assert.match(term, /6-DIMENSION EXPOSURE PROFILE/);
-  assert.match(term, /P0 Remediation Gate Triggered/);
+  assert.match(term, /Critical Static\/API Leak Present/);
 });
 
 test("CLI enforces --fail-on exit code 2 and writes HTML/SARIF/workflow artifacts", () => {
