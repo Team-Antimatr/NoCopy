@@ -11,7 +11,7 @@
 </head>
 <body>
 
-  <!-- Top Navigation Bar -->
+  <!-- Header Navigation Bar -->
   <header class="navbar">
     <div class="container navbar-inner">
       <a href="#overview" class="brand-wordmark">NoCopy</a>
@@ -20,8 +20,7 @@
         <a href="#overview">Overview</a>
         <a href="#about">About</a>
         <a href="#results">Results</a>
-        <a href="#live-console">Live Demo</a>
-        <a href="/docs">Docs</a>
+        <a href="#tools">Tools</a>
       </nav>
 
       <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="github-nav-link" aria-label="NoCopy GitHub Repository">
@@ -30,243 +29,197 @@
     </div>
   </header>
 
-  <main id="overview" class="container">
+  <main id="overview">
 
-    <!-- Hero Section -->
+    <!-- Section 1: Hero -->
     <section class="hero-section" aria-labelledby="hero-title">
       <div class="hero-glow-backdrop" aria-hidden="true"></div>
-      <div class="hero-grid">
-        <div>
-          <h1 id="hero-title" class="hero-title">Stop AI Scrapers From Cloning Your App</h1>
-          <p class="hero-subtitle">
-            Protect startup pages, API schemas, and paid features without slowing down real users or alerting automated bots.
-          </p>
-          <div class="hero-actions">
-            <a href="#live-console" class="pill-btn">Run Live Attack Probe</a>
-            <a href="#results" class="learn-more-link">Compare Tools</a>
-          </div>
-        </div>
-
-        <div class="hero-cursors" aria-hidden="true">
-          <div class="cursor-cluster cursor-a">
-            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
-            <span class="cursor-pill"></span>
-          </div>
-          <div class="cursor-cluster cursor-b">
-            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
-            <span class="cursor-pill"></span>
-          </div>
-          <div class="cursor-cluster cursor-c">
-            <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
-            <span class="cursor-pill"></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 1: Automated REA / RES Repositories -->
-    <section id="about" class="showcase-section" aria-labelledby="section1-title">
-      <h2 id="section1-title" class="section-heading-gradient">Automated REA / RES Repositories</h2>
-      <p class="section-lead">Reverse Engineer Anything (REA) &amp; Reverse Engineering SaaS (RES) agents use browser automation to clone MVPs in minutes.</p>
-      <div class="showcase-frame">
-        <img src="/assets/assest_upadted_nocopy_frontend/Section_01_img.png" alt="Automated AI scrapers inspecting live dashboards and API endpoints" loading="lazy" />
-      </div>
-      <p class="showcase-caption">
-        LLM-driven scrapers inspect live dashboards, copy API JSON shapes, and map endpoints without needing source code.
-      </p>
-    </section>
-
-    <!-- Curved Flow Connector -->
-    <div class="connector-wrap" aria-hidden="true">
-      <div class="cursor-cluster floating-cursor-left">
-        <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
-        <span class="cursor-pill"></span>
-      </div>
-      <svg class="connector-svg" viewBox="0 0 67 225" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 4C58 48 64 134 26 218" stroke="url(#connGrad)" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M16 205L25 220L40 212" stroke="#9d4edd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-        <defs>
-          <linearGradient id="connGrad" x1="12" y1="4" x2="26" y2="218" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffffff" stop-opacity="0.35" />
-            <stop offset="1" stop-color="#9d4edd" stop-opacity="0.9" />
-          </linearGradient>
-        </defs>
+      <svg class="hero-accent-left" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <path d="M18 24L96 52L54 68L42 102L18 24Z" stroke="#9d4edd" stroke-width="1.5" />
       </svg>
-      <div class="cursor-cluster floating-cursor-right">
-        <img src="/assets/assest_upadted_nocopy_frontend/Agent%20Cursor%20Represent.png" alt="" />
-        <span class="cursor-pill"></span>
-      </div>
-    </div>
+      <svg class="hero-accent-right" viewBox="0 0 132 132" fill="none" aria-hidden="true">
+        <path d="M110 22L28 58L68 74L84 112L110 22Z" stroke="#9d4edd" stroke-width="1.5" />
+      </svg>
 
-    <!-- Section 2: NoCopy Gateway & Hidden Spectator -->
-    <section class="showcase-section" aria-labelledby="section2-title">
-      <h2 id="section2-title" class="section-heading-gradient">NoCopy Gateway &amp; Hidden Spectator</h2>
-      <div class="showcase-frame">
-        <img src="/assets/assest_upadted_nocopy_frontend/Section_02_img.png" alt="NoCopy Gateway routing traffic through GhostDOM, Polymorphic API, SDUI Gate, and Silent Spectator Engine" loading="lazy" />
-      </div>
-      <p class="showcase-caption">
-        All traffic flows through NoCopy—combining GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses.
-      </p>
-      <div class="gateway-actions">
-        <a href="#live-console" class="pill-btn pill-btn-lg">Try Live Probe</a>
-        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="pill-btn pill-btn-lg">Get Code</a>
+      <div class="container hero-content">
+        <h1 id="hero-title" class="hero-title">
+          Stop AI Scrapers <span class="hero-title-accent">From Cloning</span> Your App
+        </h1>
+        <p class="hero-subtitle">
+          Protect your landing pages, API data structures, and paid features without slowing down real users.
+        </p>
+        <div class="hero-actions">
+          <a href="#results" class="btn-gradient">Explore Benchmarks</a>
+          <a href="/docs" class="btn-dark">Read Docs</a>
+        </div>
       </div>
     </section>
 
-    <!-- Section 3: Responsive Benchmark Comparison -->
+    <!-- Section 2: Automated REA / RES Repository -->
+    <section id="about" class="showcase-section" aria-labelledby="section2-title">
+      <div class="container showcase-inner">
+        <h2 id="section2-title" class="section-heading">Automated REA / RES Repositories</h2>
+        <div class="showcase-frame">
+          <img src="/assets/assest_upadted_nocopy_frontend/Section_01_img.png" alt="Automated AI scrapers dissecting live dashboards and API JSON shapes" loading="lazy" />
+        </div>
+        <p class="showcase-caption">
+          LLM-driven scrapers dissect live dashboards, extract API JSON shapes, and replicate functionality without needing source code.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: NoCopy Gateway & Hidden Spectator -->
+    <section class="showcase-section" aria-labelledby="section3-title">
+      <div class="container showcase-inner">
+        <h2 id="section3-title" class="section-heading">NoCopy Gateway &amp; Hidden Spectator</h2>
+        <div class="showcase-frame">
+          <img src="/assets/assest_upadted_nocopy_frontend/Section_02_img.png" alt="NoCopy Gateway routing traffic through GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses" loading="lazy" />
+        </div>
+        <p class="showcase-caption">
+          All traffic flows through—combining GhostDOM traps, key polymorphism, SDUI gating, and silent, decoy responses.
+        </p>
+        <div class="hero-actions">
+          <a href="#tools" class="btn-dark">How It Works</a>
+          <a href="#tools" class="btn-gradient">Get Started</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Benchmark Comparison Matrix -->
     <section id="results" class="compare-section" aria-labelledby="compare-title">
-      <h2 id="compare-title" class="section-heading-white">How We Compare to Existing Tools</h2>
-      <div class="compare-table-wrap">
-        <div class="compare-grid">
-          <div class="compare-header-row">
-            <div></div>
-            <div class="compare-col-head">What It Protects</div>
-            <div class="compare-col-head">Price Range</div>
-            <div class="compare-col-head">Good At</div>
-            <div class="compare-col-head">What It Misses</div>
-          </div>
+      <div class="container compare-inner">
+        <h2 id="compare-title" class="section-heading">How We Compare to Existing Tools</h2>
 
-          <div class="compare-row">
-            <div class="compare-tool-name">Kasada</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Protects</span>Enterprise Bots</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Price Range</span>Expensive Enterprise</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Good At</span>Stopping large-scale scraping</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Misses</span>Not built or priced for early-stage startups</div>
-          </div>
-
-          <div class="compare-row">
-            <div class="compare-tool-name">Fingerprint</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Protects</span>Device Tracking</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Price Range</span>Free to $99/mo+</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Good At</span>Spotting suspicious devices</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Misses</span>Only alerts you—does not trap bots or hide your app data</div>
-          </div>
-
-          <div class="compare-row">
-            <div class="compare-tool-name">Arcjet</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Protects</span>Backend &amp; AI Limits</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Price Range</span>Free to $25–$299/mo</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">Good At</span>Rate limits &amp; basic AI safety</div>
-            <div class="compare-cell-box"><span class="compare-cell-label">What It Misses</span>Does not protect website layout or trick copycat scrapers</div>
-          </div>
-
-          <div class="compare-row-nocopy-wrap">
-            <div class="compare-tool-name compare-tool-name--nocopy">NoCopy</div>
-            <div class="compare-nocopy-highlight">
-              <div class="compare-cell-box"><span class="compare-cell-label">What It Protects</span>Full Startup App (Web, API &amp; AI)</div>
-              <div class="compare-cell-box"><span class="compare-cell-label">Price Range</span>Startup-Friendly (Open-Core)</div>
-              <div class="compare-cell-box"><span class="compare-cell-label">Good At</span>Hidden traps, scrambled data, server-locked paid features &amp; decoy telemetry</div>
-              <div class="compare-cell-box"><span class="compare-cell-label">What It Misses</span>Mobile native binaries (roadmap)</div>
-            </div>
-          </div>
+        <div class="compare-card">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Attack Vectors</th>
+                <th>Risk Range</th>
+                <th>Solution</th>
+                <th>What It Solves</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-platform">Kasada</td>
+                <td>Enterprise loss</td>
+                <td>Extensive Damage</td>
+                <td>Regularly inspection tools</td>
+                <td>Works at scale but can be bypassed</td>
+              </tr>
+              <tr>
+                <td class="col-platform">Fingerprint</td>
+                <td>Client Training</td>
+                <td>Trusted &amp; Flawed</td>
+                <td>Profiling may leave scrapes</td>
+                <td>Requires client script, can be bypassed</td>
+              </tr>
+              <tr>
+                <td class="col-platform">Arcjet</td>
+                <td>Network Layer attack</td>
+                <td>WAF &amp; Bot rules</td>
+                <td>Triggers rigid block rules</td>
+                <td>Blocks bots but risks false positives</td>
+              </tr>
+              <tr class="compare-row-nocopy">
+                <td class="col-platform"><span class="nocopy-dot" aria-hidden="true"></span>NoCopy</td>
+                <td>Full-stack Anti-REA Protection</td>
+                <td>FastAPI Proxy</td>
+                <td>GhostDOM honeypots &amp; polymorphic API</td>
+                <td>Zero-LLM hot path</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- Section 4: Our Solution -->
-    <section class="solution-section" aria-labelledby="solution-title">
-      <h2 id="solution-title" class="solution-title">Our Solution</h2>
-
-      <div class="solution-grid">
-        <div class="solution-card">
-          <div class="solution-dashed-frame">
-            <img src="/assets/assest_upadted_nocopy_frontend/Section_04_img%20(2).png" alt="Polymorphic API scrambling field names and mixing in decoy fields" loading="lazy" />
-          </div>
-          <p class="solution-copy">
-            Instead of sending the same predictable data format every time, our shield scrambles field names, shuffles their order, and mixes in harmless fake fields so AI bots cannot map your real schema.
-          </p>
-        </div>
-
-        <div class="solution-card">
-          <div class="solution-dashed-frame solution-dashed-frame--violet">
-            <img src="/assets/assest_upadted_nocopy_frontend/Section_04_img.png" alt="Invisible GhostDOM honeypot buttons and links trapping AI scrapers" loading="lazy" />
-          </div>
-          <p class="solution-copy">
-            We place invisible buttons and links in your website that real humans never see or click. AI bots reading your DOM get caught by these traps instantly and silently receive decoy responses.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Interactive FastAPI Probe & Spectator Radar Console -->
-    <section id="live-console" class="live-console-section" aria-labelledby="console-title">
-      <div class="console-header">
-        <div>
-          <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
-          <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
-        </div>
-        <div class="console-controls">
-          <select id="probe-target" class="console-select" aria-label="Target mode">
-            <option value="fixture">Local Snipy Fixture</option>
-            <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
-          </select>
-          <button type="button" id="run-probe-btn" class="console-btn console-btn-primary">Run Attack Probe</button>
-          <button type="button" id="reset-session-btn" class="console-btn">Reset Radar</button>
-        </div>
-      </div>
-
-      <div class="console-output-box">
-        <div id="probe-idle">
-          <p class="console-sub">Click <strong>Run Attack Probe</strong> to test GhostDOM, Polymorphic API, and Hidden Spectator live.</p>
-        </div>
-        <div id="probe-loading" hidden>
-          <p class="console-sub">Evaluating GhostDOM traps, HMAC polymorphism, and Spectator risk score...</p>
-        </div>
-        <div id="probe-error" hidden>
-          <p id="probe-error-detail" class="console-sub">Probe failed.</p>
-        </div>
-        <div id="probe-results" hidden>
-          <div class="console-meta-bar">
-            <span>HTTP 200 OK — Before vs. After Probe Complete</span>
-            <span id="probe-meta">Ready</span>
-          </div>
-          <div class="probe-columns">
+    <!-- Live FastAPI Attack & Spectator Console -->
+    <section id="tools" class="live-console-section" aria-labelledby="console-title">
+      <div class="container">
+        <div class="console-shell">
+          <div class="console-header">
             <div>
-              <h3 class="probe-col-title probe-col-title--bad">Unprotected (Leaked)</h3>
-              <div id="probe-unprotected-cards" class="probe-cards"></div>
+              <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
+              <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
             </div>
-            <div>
-              <h3 class="probe-col-title probe-col-title--good">Protected by NoCopy</h3>
-              <div id="probe-protected-cards" class="probe-cards"></div>
+            <div class="console-controls">
+              <select id="probe-target" class="console-select" aria-label="Target mode">
+                <option value="fixture">Local Snipy Fixture</option>
+                <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
+              </select>
+              <button type="button" id="run-probe-btn" class="console-btn console-btn-primary">Run Attack Probe</button>
+              <button type="button" id="reset-session-btn" class="console-btn">Reset Radar</button>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="radar-table-wrap">
-        <table class="radar-table" aria-label="Live Spectator Radar">
-          <thead>
-            <tr>
-              <th>Session &amp; Reason</th>
-              <th>Tier</th>
-              <th>Risk</th>
-              <th>Watermark</th>
-            </tr>
-          </thead>
-          <tbody id="radar-table-body">
-            <tr><td colspan="4">Run an attack probe above to populate live Spectator Radar telemetry.</td></tr>
-          </tbody>
-        </table>
+          <div class="console-output-box">
+            <div id="probe-idle">
+              <p class="console-sub">Click <strong>Run Attack Probe</strong> to test GhostDOM, Polymorphic API, and Hidden Spectator live.</p>
+            </div>
+            <div id="probe-loading" hidden>
+              <p class="console-sub">Evaluating GhostDOM traps, HMAC polymorphism, and Spectator risk score...</p>
+            </div>
+            <div id="probe-error" hidden>
+              <p id="probe-error-detail" class="console-sub">Probe failed.</p>
+            </div>
+            <div id="probe-results" hidden>
+              <div class="console-meta-bar">
+                <span>HTTP 200 OK — Before vs. After Probe Complete</span>
+                <span id="probe-meta">Ready</span>
+              </div>
+              <div class="probe-columns">
+                <div>
+                  <h3 class="probe-col-title probe-col-title--bad">Unprotected (Leaked)</h3>
+                  <div id="probe-unprotected-cards" class="probe-cards"></div>
+                </div>
+                <div>
+                  <h3 class="probe-col-title probe-col-title--good">Protected by NoCopy</h3>
+                  <div id="probe-protected-cards" class="probe-cards"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="radar-table-wrap">
+            <table class="radar-table" aria-label="Live Spectator Radar">
+              <thead>
+                <tr>
+                  <th>Session &amp; Reason</th>
+                  <th>Tier</th>
+                  <th>Risk</th>
+                  <th>Watermark</th>
+                </tr>
+              </thead>
+              <tbody id="radar-table-body">
+                <tr><td colspan="4">Run an attack probe above to populate live Spectator Radar telemetry.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Footer -->
+  <!-- Footer Banner -->
   <footer class="site-footer">
-    <div class="footer-banner">
-      <div class="container footer-inner">
-        <div>
-          <h2 class="footer-heading">Built by Team Antimatr</h2>
-          <p class="footer-line">Prototype built for hackmas 2026 — protecting startup web apps, APIs, and paid features against AI scrapers.</p>
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand-line">
+          <span class="footer-brand-strong">Built by Team Antimatr</span>
+          <span>|</span>
+          <span class="footer-brand-sub">NoCopy Anti-REA Shield &bull; Hackmas 2026</span>
         </div>
-        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="Team Antimatr GitHub">
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="NoCopy GitHub">
           <img class="footer-github" src="/assets/assest_upadted_nocopy_frontend/Github-Logo.png" alt="GitHub" />
         </a>
       </div>
-    </div>
-    <div class="footer-copyright">
-      2026 All Rights Reserved &bull; Business Source License 1.1
+      <div class="footer-bottom">
+        &copy; Copyright NoCopy / Anti-REA Shield 2026. All rights reserved.
+      </div>
     </div>
   </footer>
 
