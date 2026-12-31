@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NoCopy — Anti-REA Shield</title>
+  <title>NoCopy — Developer-First IP Posture &amp; Anti-Recon Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..800&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
@@ -18,14 +18,18 @@
 
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#overview">Overview</a>
-        <a href="#about">About</a>
-        <a href="#results">Results</a>
-        <a href="#tools">Tools</a>
+        <a href="#posture">Next.js Audit</a>
+        <a href="#about">Architecture</a>
+        <a href="#results">Compare</a>
+        <a href="#tools">Runtime Console</a>
       </nav>
 
-      <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="github-nav-link" aria-label="NoCopy GitHub Repository">
-        <img src="/assets/github-logo.png" alt="GitHub" />
-      </a>
+      <div class="nav-right">
+        <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="nav-report-pill">Executive Report ↗</a>
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="github-nav-link" aria-label="NoCopy GitHub Repository">
+          <img src="/assets/github-logo.png" alt="GitHub" />
+        </a>
+      </div>
     </div>
   </header>
 
@@ -42,53 +46,211 @@
       </svg>
 
       <div class="container hero-content">
+        <span class="hero-eyebrow-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          ZERO-SOURCE-RETENTION · NEXT.JS &amp; WEB IP POSTURE
+        </span>
         <h1 id="hero-title" class="hero-title">
           Stop AI Scrapers <span class="hero-title-accent">From Cloning</span> Your App
         </h1>
         <p class="hero-subtitle">
-          Protect your landing pages, API data structures, and paid features without slowing down real users.
+          Audit static IP leaks locally in 60 seconds with <code>@nocopy/cli</code>, strip recon surfaces at build time with zero runtime overhead, and silently trap live AI scrapers with watermarked decoys.
         </p>
+
+        <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
+          <span class="cli-prompt" aria-hidden="true">$</span>
+          <code id="hero-cli-cmd">npx @nocopy/cli scan . --html nocopy-audit.html --fail-on critical</code>
+          <button type="button" class="cli-copy-btn" data-copy-text="npx @nocopy/cli scan . --html nocopy-audit.html --fail-on critical">Copy</button>
+        </div>
+
         <div class="hero-actions">
-          <a href="#results" class="btn-gradient">Explore Benchmarks</a>
-          <a href="/docs" class="btn-dark">Read Docs</a>
+          <a href="#posture" class="btn-gradient">Live Next.js Posture Audit</a>
+          <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="btn-dark">Executive HTML Report ↗</a>
+          <a href="#tools" class="btn-dark">Runtime Gateway Console</a>
+          <a href="/docs" class="btn-dark">OpenAPI Docs</a>
         </div>
       </div>
     </section>
 
-    <!-- Section 2: Automated REA / RES Repository -->
+    <!-- Section 2: Interactive Next.js / Web Posture Audit & In-Memory Sandbox -->
+    <section id="posture" class="posture-section" aria-labelledby="posture-title">
+      <div class="container">
+        <div class="console-shell posture-shell">
+          <div class="console-header">
+            <div>
+              <span class="section-eyebrow">PILLAR 1 &amp; 2 · NEXT.JS / WEB BEACHHEAD</span>
+              <h2 id="posture-title" class="console-title">Cloneability &amp; IP Exposure Posture Engine</h2>
+              <p class="console-sub">Live 6-dimension audit (<code>D1–D6</code>) against <code>morluto/rea</code>, <code>alextnetto/res</code>, logged-off API scraping, and DTSA readiness.</p>
+            </div>
+            <div class="posture-header-actions">
+              <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="console-btn console-btn-primary">Open Full Report ↗</a>
+              <a href="/api/audit/benchapp/report.html?mode=unprotected" target="_blank" rel="noopener noreferrer" class="console-btn">Baseline Report</a>
+            </div>
+          </div>
+
+          <div class="posture-tabs" role="tablist" aria-label="Posture audit views">
+            <button type="button" class="posture-tab is-active" role="tab" aria-selected="true" data-tab="benchapp">BenchApp Before vs. After</button>
+            <button type="button" class="posture-tab" role="tab" aria-selected="false" data-tab="sandbox">Live In-Memory Code Audit</button>
+            <button type="button" class="posture-tab" role="tab" aria-selected="false" data-tab="cli">CLI &amp; CI Integration</button>
+          </div>
+
+          <!-- Tab 1: Live BenchApp Before vs After -->
+          <div class="posture-panel" id="panel-benchapp" role="tabpanel">
+            <div class="uplift-banner">
+              <div class="uplift-banner-left">
+                <span class="uplift-caption">NEXT.JS 15 APP ROUTER BENCHAPP · ATTACKER EFFORT UPLIFT</span>
+                <div class="uplift-flow">
+                  <span id="bench-before-effort" class="effort-chip effort-chip--critical">&lt; 1 hour</span>
+                  <span class="uplift-arrow" aria-hidden="true">━━▶</span>
+                  <span id="bench-after-effort" class="effort-chip effort-chip--low">3–12+ months</span>
+                </div>
+              </div>
+              <div class="uplift-kpis">
+                <div class="kpi-box">
+                  <span class="kpi-label">Eliminated</span>
+                  <span id="bench-resolved" class="kpi-val kpi-val--green">-17</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Baseline Critical</span>
+                  <span id="bench-critical" class="kpi-val kpi-val--red">7</span>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Hardened Leaks</span>
+                  <span id="bench-remaining" class="kpi-val kpi-val--white">0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="dim-matrix-wrap">
+              <table class="radar-table dim-delta-table" aria-label="BenchApp 6-Dimension Posture Delta">
+                <thead>
+                  <tr>
+                    <th>Dimension</th>
+                    <th>Unprotected Next.js</th>
+                    <th>Hardened Next.js</th>
+                    <th>Findings Delta</th>
+                  </tr>
+                </thead>
+                <tbody id="benchapp-dim-body">
+                  <tr><td colspan="4">Loading live BenchApp posture comparison...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="findings-header-row">
+              <h3 class="findings-heading">Scanned Baseline Findings &amp; Copy-Paste Next.js Fixes</h3>
+              <div class="sev-filters" id="bench-sev-filters">
+                <button type="button" class="sev-chip is-active" data-sev="all">All</button>
+                <button type="button" class="sev-chip" data-sev="critical">Critical</button>
+                <button type="button" class="sev-chip" data-sev="high">High</button>
+                <button type="button" class="sev-chip" data-sev="moderate">Moderate</button>
+                <button type="button" class="sev-chip" data-sev="low">Low</button>
+              </div>
+            </div>
+            <div id="benchapp-findings-list" class="posture-findings-grid"></div>
+          </div>
+
+          <!-- Tab 2: Live In-Memory Snippet Sandbox -->
+          <div class="posture-panel" id="panel-sandbox" role="tabpanel" hidden>
+            <div class="sandbox-toolbar">
+              <span class="trust-inline-badge">● 100% IN-MEMORY · NEVER LOGGED OR STORED</span>
+              <div class="preset-group">
+                <button type="button" class="preset-btn" data-preset="pricing">Leaky Pricing Client</button>
+                <button type="button" class="preset-btn" data-preset="ai-client">Leaky AI Client</button>
+                <button type="button" class="preset-btn" data-preset="api-route">Unauthenticated API</button>
+                <button type="button" class="preset-btn" data-preset="hardened">Hardened Server Action</button>
+              </div>
+            </div>
+
+            <div class="sandbox-grid">
+              <div class="sandbox-editor-col">
+                <label class="field-label" for="snippet-filename">Virtual File Path (determines client vs. server boundary)</label>
+                <input id="snippet-filename" class="sandbox-input" type="text" value="app/pricing/PricingCalculator.tsx" />
+                <label class="field-label" for="snippet-code">Next.js / React / API Code Snippet</label>
+                <textarea id="snippet-code" class="sandbox-textarea" rows="12" spellcheck="false"></textarea>
+                <div class="sandbox-actions">
+                  <button type="button" id="run-snippet-audit-btn" class="console-btn console-btn-primary">Run Zero-Retention Audit</button>
+                  <span id="snippet-audit-meta" class="console-sub">Ready</span>
+                </div>
+              </div>
+              <div class="sandbox-output-col">
+                <div id="snippet-audit-output" class="sandbox-results-box">
+                  <p class="console-sub">Select a preset or paste any Next.js component, <code>next.config.ts</code>, or <code>route.ts</code> file and click <strong>Run Zero-Retention Audit</strong>.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Local CLI & CI Setup -->
+          <div class="posture-panel" id="panel-cli" role="tabpanel" hidden>
+            <div class="cli-cards-grid">
+              <div class="cli-doc-card">
+                <div class="cli-doc-head">
+                  <h3>1. Run Zero-Upload Local Audit</h3>
+                  <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html --sarif nocopy-posture.sarif --fail-on critical">Copy</button>
+                </div>
+                <pre class="code-block">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected \
+  --html nocopy-audit.html \
+  --sarif nocopy-posture.sarif \
+  --fail-on critical</pre>
+                <p class="console-sub">Zero runtime npm dependencies. Produces terminal UI, executive HTML, SARIF 2.1.0 for GitHub Code Scanning, and PR Markdown.</p>
+              </div>
+              <div class="cli-doc-card">
+                <div class="cli-doc-head">
+                  <h3>2. Zero-Latency Next.js Build Hardening</h3>
+                  <button type="button" class="cli-copy-btn" data-copy-text="export default { productionBrowserSourceMaps: false, compiler: { reactRemoveProperties: { properties: ['^data-testid$', '^data-cy$', '^data-pendo-id$'] } } };">Copy</button>
+                </div>
+                <pre class="code-block">// next.config.ts (0 ms runtime latency, 100% WCAG aria-* safe)
+export default {
+  productionBrowserSourceMaps: false,
+  compiler: {
+    reactRemoveProperties: {
+      properties: ["^data-testid$", "^data-cy$", "^data-pendo-id$"],
+    },
+  },
+};</pre>
+                <p class="console-sub">Eliminates production source maps and <code>alextnetto/res</code> QA selector maps at compile time without touching CDN caching or React hydration.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Automated REA / RES Repository -->
     <section id="about" class="showcase-section" aria-labelledby="section2-title">
       <div class="container showcase-inner">
-        <h2 id="section2-title" class="section-heading">Automated REA / RES Repositories</h2>
+        <h2 id="section2-title" class="section-heading">Automated REA / RES Threat Surface</h2>
         <div class="showcase-frame">
           <img src="/assets/section-01.png" alt="Automated AI scrapers dissecting live dashboards and API JSON shapes" loading="lazy" />
         </div>
         <p class="showcase-caption">
-          LLM-driven scrapers dissect live dashboards, extract API JSON shapes, and replicate functionality without needing source code.
+          Agentic toolkits pair static bundle extraction (<code>morluto/rea</code>) with live trial-account behavioral recon (<code>alextnetto/res</code>) to reconstruct schemas, paywalls, and workflows in minutes.
         </p>
       </div>
     </section>
 
-    <!-- Section 3: NoCopy Gateway & Hidden Spectator -->
+    <!-- Section 4: NoCopy Gateway & Hidden Spectator -->
     <section class="showcase-section" aria-labelledby="section3-title">
       <div class="container showcase-inner">
-        <h2 id="section3-title" class="section-heading">NoCopy Gateway &amp; Hidden Spectator</h2>
+        <h2 id="section3-title" class="section-heading">NoCopy Runtime Shield &amp; Hidden Spectator</h2>
         <div class="showcase-frame">
           <img src="/assets/section-02.png" alt="NoCopy Gateway routing traffic through GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses" loading="lazy" />
         </div>
         <p class="showcase-caption">
-          All traffic flows through the NoCopy gateway—combining GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses.
+          Build-time IP hardening pairs with runtime anti-recon: continuous pre-load guard, composite IP/account risk binding, server-side SDUI entitlements, and silent <code>200 OK</code> watermarked decoys.
         </p>
         <div class="hero-actions">
-          <a href="#tools" class="btn-dark">How It Works</a>
-          <a href="#tools" class="btn-gradient">Get Started</a>
+          <a href="#posture" class="btn-dark">Run Next.js Audit</a>
+          <a href="#tools" class="btn-gradient">Try Runtime Console</a>
         </div>
       </div>
     </section>
 
-    <!-- Section 4: Benchmark Comparison Matrix -->
+    <!-- Section 5: Benchmark Comparison Matrix -->
     <section id="results" class="compare-section" aria-labelledby="compare-title">
       <div class="container compare-inner">
-        <h2 id="compare-title" class="section-heading">How We Compare to Existing Tools</h2>
+        <h2 id="compare-title" class="section-heading">How NoCopy Compares Across the Stack</h2>
 
         <div class="compare-card">
           <table class="compare-table">
@@ -98,7 +260,7 @@
                 <th>Primary Layer</th>
                 <th>Defense Mechanism</th>
                 <th>Key Tradeoff</th>
-                <th>Anti-REA Coverage</th>
+                <th>Anti-REA / RES Coverage</th>
               </tr>
             </thead>
             <tbody>
@@ -106,29 +268,29 @@
                 <td class="col-platform">Kasada</td>
                 <td>Edge CDN &amp; Client Challenge</td>
                 <td>Cryptographic proof-of-work &amp; client interrogation</td>
-                <td>Enterprise sales-gated; focuses on blocking over schema defense</td>
-                <td>No JSON polymorphism, SDUI gating, or watermarked decoys</td>
+                <td>Sales-gated enterprise contracts; focuses on blocking over IP posture</td>
+                <td>No build-time IP audit, client-to-server split checks, or Trap-Street provenance</td>
               </tr>
               <tr>
                 <td class="col-platform">Fingerprint</td>
                 <td>Browser Identity Telemetry</td>
-                <td>Device fingerprinting &amp; visitor risk scoring</td>
-                <td>Client-side script; identifies visitors rather than hiding API contracts</td>
-                <td>No DOM stripping, honeypot traps, or shadow decoy routing</td>
+                <td>Device fingerprinting &amp; visitor tamper signals</td>
+                <td>Telemetry layer only; identifies clients without hardening code or APIs</td>
+                <td>No source-map/DOM hygiene, SDUI gating, or shadow decoy routing</td>
               </tr>
               <tr>
                 <td class="col-platform">Arcjet</td>
                 <td>Application Code SDK</td>
                 <td>Rate limits, bot rules &amp; request shield filters</td>
                 <td>Hard 403/429 blocks alert scrapers to rotate proxies and headers</td>
-                <td>No GhostDOM traps, polymorphic APIs, or Trap-Street attribution</td>
+                <td>No static cloneability scanner, RES trial-recon defense, or forensic watermarks</td>
               </tr>
               <tr class="compare-row-nocopy">
                 <td class="col-platform"><span class="nocopy-dot" aria-hidden="true"></span>NoCopy</td>
-                <td>Reverse Proxy &amp; FastAPI Middleware</td>
-                <td>GhostDOM, continuous RES guard, polymorphic API &amp; SDUI</td>
-                <td>Adds reverse-proxy/middleware overhead; protected workflows must migrate to SDUI</td>
-                <td>Full-stack DOM, API &amp; paywall defense + 200 OK watermarked decoys</td>
+                <td>Next.js/Web CLI + Runtime Shield</td>
+                <td>Zero-Source-Retention D1–D6 audit, build hardening, continuous RES guard &amp; SDUI</td>
+                <td>Honest about Barak's Theorem: stops extraction &amp; raises cost; pair with data/workflow moats</td>
+                <td>Full lifecycle: CI/SARIF posture + runtime silent 200 OK watermarked decoys</td>
               </tr>
             </tbody>
           </table>
@@ -136,12 +298,13 @@
       </div>
     </section>
 
-    <!-- Live FastAPI Attack & Spectator Console -->
+    <!-- Section 6: Live FastAPI Attack & Spectator Console -->
     <section id="tools" class="live-console-section" aria-labelledby="console-title">
       <div class="container">
         <div class="console-shell">
           <div class="console-header">
             <div>
+              <span class="section-eyebrow">PILLAR 3 · RUNTIME ANTI-RECON DEMO</span>
               <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
               <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
             </div>
@@ -211,14 +374,14 @@
         <div class="footer-brand-line">
           <span class="footer-brand-strong">Built by Team Antimatr</span>
           <span>|</span>
-          <span class="footer-brand-sub">NoCopy Anti-REA Shield &bull; Hackmas 2026</span>
+          <span class="footer-brand-sub">NoCopy &bull; Developer-First IP Posture &amp; Anti-Recon Platform</span>
         </div>
         <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="NoCopy GitHub">
           <img class="footer-github" src="/assets/github-logo.png" alt="GitHub" />
         </a>
       </div>
       <div class="footer-bottom">
-        &copy; Copyright NoCopy / Anti-REA Shield 2026. All rights reserved.
+        &copy; Copyright NoCopy 2026. Licensed under BUSL-1.1. Zero-Source-Retention local CLI &amp; runtime shield.
       </div>
     </div>
   </footer>
