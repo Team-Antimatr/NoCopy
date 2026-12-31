@@ -199,7 +199,7 @@ function computeEffortBand(dimensions, findings) {
     byId.D1 === "critical" || byId.D2 === "critical" || byId.D4 === "critical";
 
   if (p0GateTriggered) {
-    return { effortBand: "< 1 hour", p0GateTriggered: true };
+    return { effortBand: "Automated < 1 hr extraction", p0GateTriggered: true };
   }
 
   const coreDims = ["D1", "D2", "D3", "D4", "D5"].map((id) => byId[id]);
@@ -207,12 +207,12 @@ function computeEffortBand(dimensions, findings) {
   const modCount = coreDims.filter((r) => r === "moderate").length;
 
   if (highCount >= 2 || findings.filter((f) => f.severity === "high").length >= 3) {
-    return { effortBand: "1–3 days", p0GateTriggered: false };
+    return { effortBand: "Scripted recon exposed", p0GateTriggered: false };
   }
   if (highCount >= 1 || modCount >= 2) {
-    return { effortBand: "1–4 weeks", p0GateTriggered: false };
+    return { effortBand: "Partial surface exposed", p0GateTriggered: false };
   }
-  return { effortBand: "3–12+ months", p0GateTriggered: false };
+  return { effortBand: "Blocked (manual rebuild required)", p0GateTriggered: false };
 }
 
 /**
