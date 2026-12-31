@@ -54,13 +54,13 @@
           Stop AI Scrapers <span class="hero-title-accent">From Cloning</span> Your App
         </h1>
         <p class="hero-subtitle">
-          Audit static IP leaks locally in 60 seconds with <code>@nocopy/cli</code>, strip recon surfaces at build time with zero runtime overhead, and silently trap live AI scrapers with watermarked decoys.
+          Audit static IP leaks locally in 60 seconds with the NoCopy CLI, strip recon surfaces at build time with zero runtime overhead, and silently trap live AI scrapers with watermarked decoys.
         </p>
 
         <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
           <span class="cli-prompt" aria-hidden="true">$</span>
-          <code id="hero-cli-cmd">npx @nocopy/cli scan . --html nocopy-audit.html --fail-on critical</code>
-          <button type="button" class="cli-copy-btn" data-copy-text="npx @nocopy/cli scan . --html nocopy-audit.html --fail-on critical">Copy</button>
+          <code id="hero-cli-cmd">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
+          <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html">Copy</button>
         </div>
 
         <div class="hero-actions">
@@ -78,7 +78,7 @@
         <div class="console-shell posture-shell">
           <div class="console-header">
             <div>
-              <span class="section-eyebrow">PILLAR 1 &amp; 2 · NEXT.JS / WEB BEACHHEAD</span>
+              <span class="section-eyebrow">STATIC &amp; BUILD-TIME AUDIT · NEXT.JS / WEB</span>
               <h2 id="posture-title" class="console-title">Cloneability &amp; IP Exposure Posture Engine</h2>
               <p class="console-sub">Live 6-dimension audit (<code>D1–D6</code>) against <code>morluto/rea</code>, <code>alextnetto/res</code>, logged-off API scraping, and DTSA readiness.</p>
             </div>
@@ -98,17 +98,17 @@
           <div class="posture-panel" id="panel-benchapp" role="tabpanel">
             <div class="uplift-banner">
               <div class="uplift-banner-left">
-                <span class="uplift-caption">NEXT.JS 15 APP ROUTER BENCHAPP · ATTACKER EFFORT UPLIFT</span>
+                <span class="uplift-caption">NEXT.JS 15 APP ROUTER BENCHAPP · AUTOMATED EXTRACTION POSTURE</span>
                 <div class="uplift-flow">
-                  <span id="bench-before-effort" class="effort-chip effort-chip--critical">&lt; 1 hour</span>
+                  <span id="bench-before-effort" class="effort-chip effort-chip--critical">Automated &lt; 1 hr extraction</span>
                   <span class="uplift-arrow" aria-hidden="true">━━▶</span>
-                  <span id="bench-after-effort" class="effort-chip effort-chip--low">3–12+ months</span>
+                  <span id="bench-after-effort" class="effort-chip effort-chip--low">Blocked (manual rebuild required)</span>
                 </div>
               </div>
               <div class="uplift-kpis">
                 <div class="kpi-box">
-                  <span class="kpi-label">Eliminated</span>
-                  <span id="bench-resolved" class="kpi-val kpi-val--green">-17</span>
+                  <span class="kpi-label">Leaks Eliminated</span>
+                  <span id="bench-resolved" class="kpi-val kpi-val--green">17/17</span>
                 </div>
                 <div class="kpi-box">
                   <span class="kpi-label">Baseline Critical</span>
@@ -289,7 +289,7 @@ export default {
                 <td class="col-platform"><span class="nocopy-dot" aria-hidden="true"></span>NoCopy</td>
                 <td>Next.js/Web CLI + Runtime Shield</td>
                 <td>Zero-Source-Retention D1–D6 audit, build hardening, continuous RES guard &amp; SDUI</td>
-                <td>Honest about Barak's Theorem: stops extraction &amp; raises cost; pair with data/workflow moats</td>
+                <td>Sensitive pricing, paywalls, and prompts must move to Server Actions / SDUI; runtime middleware adds latency and disables shared CDN caching on polymorphic responses</td>
                 <td>Full lifecycle: CI/SARIF posture + runtime silent 200 OK watermarked decoys</td>
               </tr>
             </tbody>
@@ -304,7 +304,7 @@ export default {
         <div class="console-shell">
           <div class="console-header">
             <div>
-              <span class="section-eyebrow">PILLAR 3 · RUNTIME ANTI-RECON DEMO</span>
+              <span class="section-eyebrow">RUNTIME ANTI-RECON · LIVE DEMO</span>
               <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
               <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
             </div>
@@ -314,7 +314,7 @@ export default {
                 <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
               </select>
               <button type="button" id="run-probe-btn" class="console-btn console-btn-primary">Run Attack Probe</button>
-              <button type="button" id="reset-session-btn" class="console-btn">Reset Radar</button>
+              <button type="button" id="reset-session-btn" class="console-btn">Clear Probe View</button>
             </div>
           </div>
 
