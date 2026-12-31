@@ -1,8 +1,7 @@
-"""Module 2: Polymorphic API Transformer & Single-Use Compiled Decoder (Plane B — Network Shield).
+"""Per-session polymorphic JSON transformer and single-use compiled JS decoder.
 
-Eliminates plaintext X-Shield-Decode-Map header leakage by pairing HMAC key renaming and
-session-keyed XOR string encoding with a single-use, session-bound compiled JS decoder runtime
-and server-side mapping verification.
+Pairs HMAC key renaming and session-keyed XOR string encoding with a one-time
+compiled JS decoder closure so reverse key maps never travel in HTTP headers.
 """
 
 import base64
