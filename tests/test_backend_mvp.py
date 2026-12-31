@@ -1,14 +1,14 @@
 """Automated verification for Anti-REA Shield (NoCopy) Phase 1 Backend MVP."""
 
-import json
+import base64
 
 from fastapi.testclient import TestClient
 import pytest
 
-from backend.database import init_db
+from backend.database import SessionLocal, init_db
 from backend.fixtures.snipy import SNIPY_DATA
 from backend.main import app
-from backend.modules.polymorphic import CHAFF_FIELDS, decode_payload
+from backend.modules.polymorphic import CHAFF_FIELDS, decode_for_session
 
 HUMAN_HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"}
 
@@ -43,7 +43,7 @@ def test_ghostdom_strips_testids_and_injects_honeypot():
         assert "X-Shield-Session" in resp.headers
 
 
-def test_polymorphic_api_mutates_per_session_and_decodes_cleanly():
+def test_polymorphic_api_mutates_per_session_without_decode_header_and_decodes_cleanly():
     with TestClient(app) as client:
         r1 = client.get(
             "/protected/api/snippets",
@@ -55,6 +55,10 @@ def test_polymorphic_api_mutates_per_session_and_decodes_cleanly():
         )
         assert r1.status_code == 200
         assert r2.status_code == 200
+        # Never expose plaintext reverse map on the wire
+        assert "X-Shield-Decode-Map" not in r1.headers
+        assert "X-Shield-Decode-Map" not in r2.headers
+        assert r1.headers.get("X-Shield-Poly") == "1"
 
         d1 = r1.json()
         d2 = r2.json()
@@ -64,8 +68,16 @@ def test_polymorphic_api_mutates_per_session_and_decodes_cleanly():
         for chaff_k, _ in CHAFF_FIELDS:
             assert chaff_k in d1
 
-        map1 = json.loads(r1.headers["X-Shield-Decode-Map"])
-        restored = decode_payload(d1, map1)
+        # Values must be session-keyed XOR (plain base64 decode must NOT yield plaintext "Snipy Pro")
+        raw_str_vals = [v for v in d1.values() if isinstance(v, str) and ":" in v and v.startswith("v_")]
+        assert raw_str_vals
+        for encoded_val in raw_str_vals:
+            b64_part = encoded_val.split(":", 1)[1]
+            decoded_raw = base64.urlsafe_b64decode(b64_part + "=" * (-len(b64_part) % 4))
+            assert b"Snipy Pro" not in decoded_raw
+
+        with SessionLocal() as db:
+            restored = decode_for_session(db, "sess-alpha", "/protected/api/snippets", d1)
         assert restored == SNIPY_DATA
 
 
