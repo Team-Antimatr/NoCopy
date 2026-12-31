@@ -1,0 +1,46 @@
+{
+  "name": "@nocopy/cli",
+  "version": "0.1.0",
+  "description": "Zero-Source-Retention Cloneability & IP Exposure CLI Scanner for Next.js, Vite, and Web SaaS (counters morluto/rea and alextnetto/res).",
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "bin": {
+    "nocopy": "./bin/nocopy.mjs"
+  },
+  "main": "./src/index.mjs",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo:scan": "node ./bin/nocopy.mjs scan ../../benchapp/unprotected",
+    "demo:compare": "node ./bin/nocopy.mjs compare ../../benchapp/unprotected ../../benchapp/hardened"
+  },
+  "keywords": [
+    "security",
+    "anti-scraping",
+    "nextjs",
+    "vite",
+    "ip-protection",
+    "reverse-engineering",
+    "sarif",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Team-Antimatr/NoCopy.git",
+    "directory": "packages/cli"
+  }
+}
