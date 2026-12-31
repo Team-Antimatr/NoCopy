@@ -1,4 +1,4 @@
-"""ORM models for unified session state, append-only trace logs, and polymorphic maps."""
+"""ORM models for unified session state, composite risk profiles, proxy targets, and audit logs."""
 
 from datetime import datetime, timezone
 
@@ -20,6 +20,8 @@ class SessionRecord(Base):
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     ip_address: Mapped[str] = mapped_column(String(64), default="unknown")
     user_agent: Mapped[str] = mapped_column(String(512), default="")
+    composite_key: Mapped[str] = mapped_column(String(80), default="")
+    account_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
     plan: Mapped[str] = mapped_column(String(16), default="free")
     is_flagged: Mapped[bool] = mapped_column(Boolean, default=False)
     flag_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
@@ -32,6 +34,56 @@ class SessionRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
+
+
+class ClientRiskProfile(Base):
+    """Composite risk state bound to (IP subnet + TLS/JA3 + UA) or authenticated account ID.
+
+    Prevents attackers from resetting risk_score to 0 by rotating X-Shield-Session or cookies.
+    """
+
+    __tablename__ = "client_risk_profiles"
+
+    profile_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    profile_type: Mapped[str] = mapped_column(String(16), default="client")  # client | account
+    risk_score: Mapped[int] = mapped_column(Integer, default=0)
+    is_flagged: Mapped[bool] = mapped_column(Boolean, default=False)
+    flag_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    flagged_sessions_count: Mapped[int] = mapped_column(Integer, default=0)
+    recent_events_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+
+class ProxyTargetRecord(Base):
+    """Per-session registered Universal Proxy target so visitors cannot hijack global proxy state."""
+
+    __tablename__ = "proxy_targets"
+
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    frontend_url: Mapped[str] = mapped_column(String(512))
+    backend_url: Mapped[str] = mapped_column(String(512))
+    polymorphic: Mapped[bool] = mapped_column(Boolean, default=True)
+    known_keys_json: Mapped[str] = mapped_column(Text, default="[]")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+
+class DecoderNonce(Base):
+    """Single-use nonce for serving a compiled per-session client decoder runtime."""
+
+    __tablename__ = "decoder_nonces"
+
+    nonce: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(64), index=True)
+    composite_key: Mapped[str] = mapped_column(String(80), default="")
+    known_keys_json: Mapped[str] = mapped_column(Text, default="[]")
+    api_prefix: Mapped[str] = mapped_column(String(128), default="/")
+    consumed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
 class TraceLog(Base):
@@ -49,7 +101,7 @@ class TraceLog(Base):
 
 
 class PolymorphicMapping(Base):
-    """Stores per-session key rename mappings for auditability and decode verification."""
+    """Stores per-session key rename mappings for auditability and server-side decode verification."""
 
     __tablename__ = "polymorphic_mappings"
 
