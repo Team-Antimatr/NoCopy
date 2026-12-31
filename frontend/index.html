@@ -83,6 +83,28 @@
           </div>
         </div>
 
+        <!-- Show Both Layers Together: Pre-Release CLI + Runtime Gateway -->
+        <div class="hero-layers-grid" role="region" aria-label="Pre-Release and Runtime defense layers">
+          <div class="layer-pill-card">
+            <div class="layer-pill-head">
+              <span class="layer-badge">LAYER 1 · PRE-RELEASE (@nocopy/cli)</span>
+              <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="layer-link">Executive HTML Report ↗</a>
+            </div>
+            <p class="layer-copy">
+              Zero-dep <code>nocopy scan</code> (D1–D6) + <strong>SARIF 2.1.0</strong> GitHub Security alerts + CI/CD PR Markdown before code ever ships.
+            </p>
+          </div>
+          <div class="layer-pill-card">
+            <div class="layer-pill-head">
+              <span class="layer-badge layer-badge--runtime">LAYER 2 · RUNTIME (FASTAPI PROXY)</span>
+              <a href="https://nocopy-hkqt.onrender.com/health" target="_blank" rel="noopener noreferrer" class="layer-link">Live Render · 5m Ping ↗</a>
+            </div>
+            <p class="layer-copy">
+              Live Render gateway (<code>nocopy-hkqt.onrender.com</code>) + <code>NoCopyShieldMiddleware</code> + <code>keep-alive.yml</code> 5-min ping bot &amp; 36/36 CI.
+            </p>
+          </div>
+        </div>
+
         <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
           <span class="cli-prompt" aria-hidden="true">$</span>
           <code id="hero-cli-cmd">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
