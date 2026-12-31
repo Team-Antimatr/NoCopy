@@ -1,8 +1,8 @@
-name: Render Keep-Alive
+name: Render Keep-Alive (5-Min Ping Bot)
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -11,3 +11,5 @@ jobs:
     steps:
       - name: Ping NoCopy /health
         run: curl -fsS https://nocopy-hkqt.onrender.com/health
+      - name: Ping NoCopy /
+        run: curl -fsS -o /dev/null https://nocopy-hkqt.onrender.com/
