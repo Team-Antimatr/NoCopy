@@ -144,8 +144,13 @@ app.add_middleware(
 | :--- | :--- | :--- |
 | `DATABASE_URL` | `sqlite:///./anti_rea.db` | SQLAlchemy DB URL (SQLite enables WAL + 5s busy timeout; PostgreSQL supported) |
 | `NOCOPY_SECRET_SALT` | `hackmas-2026-nocopy-salt` | HMAC key for polymorphic seeds, XOR value keys, watermarks, and SDUI tokens (override in prod) |
-| `NOCOPY_ADMIN_TOKEN` | `""` | Required in `X-Shield-Admin-Token` to update the global proxy default (`scope="global"`) |
-| `NOCOPY_STRICT_ENTITLEMENTS` | `false` | Set `true` in prod to reject `?plan=pro` and require HMAC-signed `X-Entitlement-Token` |
+| `NOCOPY_ADMIN_TOKEN` | `""` | Required in `X-Shield-Admin-Token` for global proxy targets, `/api/logs`, `/api/sessions`, `/api/watermark/verify`, and `/api/sessions/reset` |
+| `NOCOPY_REQUIRE_ADMIN_AUTH` | `false` | Set `true` in prod to fail-closed on operator endpoints even if `NOCOPY_ADMIN_TOKEN` is unset |
+| `NOCOPY_STRICT_ENTITLEMENTS` | `false` | Set `true` in prod to reject `?plan=pro` and require expiring HMAC-signed `X-Entitlement-Token` |
+| `NOCOPY_SDUI_TOKEN_TTL` | `900` | Expiry window in seconds for HMAC-signed SDUI action tokens |
+| `NOCOPY_ENTITLEMENT_TOKEN_TTL` | `3600` | Expiry window in seconds for HMAC-signed `X-Entitlement-Token` headers |
+| `NOCOPY_DEMO_RATE_LIMIT_PER_MIN` | `30` | Per-IP sliding-window request cap per minute for public demo & target-register endpoints |
+| `NOCOPY_MAX_UPSTREAM_BODY_BYTES` | `5242880` | Hard response-body size limit (5 MB) on proxied upstream fetches |
 | `NOCOPY_ALLOW_PRIVATE_TARGETS` | `false` | Keep `false` to block SSRF to loopback, RFC1918, CGNAT, metadata IPs, and DNS rebinding |
 | `NOCOPY_TRUST_PROXY_HEADERS` | `true` | Read leftmost `X-Forwarded-For` IP behind reverse proxies (e.g. Render) |
 | `NOCOPY_COMPOSITE_RISK_TTL` | `1800` | Seconds before composite client/account risk profiles expire |
