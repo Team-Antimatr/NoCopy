@@ -1,0 +1,8 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "BenchApp Internal API", "version": "1.0.0" },
+  "paths": {
+    "/api/snippets/{id}": { "get": { "summary": "Fetch snippet by numeric ID" } },
+    "/api/ai/refactor": { "post": { "summary": "Run proprietary AI code refactor" } }
+  }
+}
