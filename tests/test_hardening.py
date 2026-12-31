@@ -700,8 +700,8 @@ def test_live_benchapp_posture_audit_html_report_and_zero_retention_snippet():
         comp_resp = client.get("/api/audit/benchapp")
         assert comp_resp.status_code == 200
         comp = comp_resp.json()
-        assert comp["before"]["effortBand"] == "< 1 hour"
-        assert comp["after"]["effortBand"] == "3–12+ months"
+        assert comp["before"]["effortBand"] == "Automated < 1 hr extraction"
+        assert comp["after"]["effortBand"] == "Blocked (manual rebuild required)"
         assert comp["resolvedCount"] == 17
         assert comp["remainingCount"] == 0
 
@@ -712,6 +712,7 @@ def test_live_benchapp_posture_audit_html_report_and_zero_retention_snippet():
             assert "text/html" in rep.headers["content-type"]
             assert "ZERO-SOURCE-RETENTION" in rep.text
             assert '<svg viewBox="0 0 690' in rep.text
+            assert "Barak's Theorem" not in rep.text
 
         # 3. Live in-memory snippet sandbox catches client leaks and writes ZERO trace logs
         leaky = client.post(
@@ -747,13 +748,32 @@ def test_live_benchapp_posture_audit_html_report_and_zero_retention_snippet():
         assert clean.status_code == 200
         assert clean.json()["findings"] == []
 
-        # 5. Upgraded landing page drops hackathon copy and wires live posture explorer
+        # 5. Upgraded landing page drops internal planning jargon, unpublished npx cmd, and global reset call
         home = client.get("/")
         assert home.status_code == 200
-        assert "Hackmas 2026" not in home.text
+        for forbidden in ("Hackmas 2026", "BEACHHEAD", "PILLAR 1", "PILLAR 3", "Barak's Theorem", "npx @nocopy/cli"):
+            assert forbidden not in home.text, f"Found unwanted copy in homepage: {forbidden}"
+        assert "STATIC &amp; BUILD-TIME AUDIT" in home.text
+        assert "RUNTIME ANTI-RECON" in home.text
+        assert "node packages/cli/bin/nocopy.mjs scan" in home.text
         assert "/api/audit/benchapp/report.html" in home.text
         assert "panel-benchapp" in home.text
         assert "panel-sandbox" in home.text
+
+        # Public console Clear Probe View must never invoke global POST /api/sessions/reset
+        app_js = client.get("/app.js").text
+        assert "/api/sessions/reset" not in app_js
+
+
+def test_require_admin_auth_fails_closed_even_without_admin_token(monkeypatch):
+    monkeypatch.setattr(main_mod, "REQUIRE_ADMIN_AUTH", True)
+    monkeypatch.setattr(main_mod, "ADMIN_TOKEN", "")
+
+    with TestClient(app) as client:
+        assert client.post("/api/sessions/reset").status_code == 403
+        assert client.get("/api/logs").status_code == 403
+        assert client.get("/api/sessions").status_code == 403
+
 
 
 
