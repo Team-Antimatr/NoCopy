@@ -254,7 +254,7 @@ if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status
     summary:
       "No CI workflow enforces continuous IP leak checks or build provenance logging. Trade-secret litigation requires documented ongoing 'reasonable measures'.",
     remediation:
-      "Run `npx nocopy init` to add a GitHub Action that gates PRs on Critical IP leaks and archives SARIF posture artifacts per release.",
+      "Run `node packages/cli/bin/nocopy.mjs init . --write` to add a GitHub Action that gates PRs on Critical IP leaks and archives SARIF posture artifacts per release.",
   },
 };
 
