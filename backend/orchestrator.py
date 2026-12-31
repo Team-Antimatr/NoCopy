@@ -389,9 +389,8 @@ def evaluate_request(
     plane: str,
     requested_plan: str | None = None,
 ) -> DefenseDecision:
-    """Run deterministic Request -> Analyser -> Blocking triad with cross-session composite binding."""
+    """Evaluate request risk with cross-session composite binding and decide normal vs. deception mode."""
     now = datetime.now(timezone.utc)
-    # 1. Request stage
     session = get_or_create_session(db, request, requested_plan=requested_plan)
     was_flagged = session.is_flagged
     client_key, account_key = derive_composite_keys(request)
@@ -401,7 +400,7 @@ def evaluate_request(
 
     ua_lower = (request.headers.get("user-agent", "") or "").lower()
 
-    # 2. Composite risk inheritance (survives cookie/X-Shield-Session rotation & IP hopping on same account)
+    # Inherit risk from composite profiles so cookie/header rotation or IP hopping on one account cannot reset score.
     reasons: list[str] = []
     profiles: list[ClientRiskProfile] = [_get_or_create_profile(db, client_key, "client", now)]
     if account_key:
@@ -416,7 +415,6 @@ def evaluate_request(
             session.flag_reason = inherited_reason
             reasons.append(inherited_reason)
 
-    # Cross-session sequential enumeration, sustained rate & robotic cadence scoring
     comp_delta = 0
     for profile in profiles:
         p_delta, p_signals = assess_composite_behavior(
@@ -429,7 +427,6 @@ def evaluate_request(
             comp_delta = p_delta
         reasons.extend(p_signals)
 
-    # 3. Deterministic request heuristics + Hidden Spectator behavioral scoring
     risk_delta = comp_delta
 
     if session.is_flagged and not reasons:
@@ -452,7 +449,6 @@ def evaluate_request(
     assessment = assess_behavior(session, request)
     reasons.extend(assessment.signals)
 
-    # Propagate updated risk back into composite client + account profiles
     sync_composite_risk(
         db,
         session=session,
@@ -462,7 +458,7 @@ def evaluate_request(
     db.commit()
     db.refresh(session)
 
-    # 4. Blocking / Shadow Deception stage (never returns 403; keeps scraper unaware)
+    # Shadow deception returns 200 OK decoys rather than 403/429 so scrapers do not rotate immediately.
     if assessment.tier == "shadow":
         reason = session.flag_reason or ";".join(reasons) or "flagged_session"
         log_trace(
