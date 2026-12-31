@@ -150,6 +150,9 @@
     var start = performance.now();
     try {
       var res = await fetch('/api/demo/attack?target=' + encodeURIComponent(target), { method: 'POST' });
+      if (res.status === 429) {
+        throw new Error('Rate limit reached — please wait a few seconds before running another probe.');
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var data = await res.json();
       var elapsed = (performance.now() - start).toFixed(1);
@@ -178,7 +181,15 @@
   var resetBtn = document.getElementById('reset-session-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', async function () {
-      await fetch('/api/sessions/reset', { method: 'POST' });
+      var statusNote = 'Ready';
+      try {
+        var res = await fetch('/api/sessions/reset', { method: 'POST' });
+        if (res.status === 403) {
+          statusNote = 'View cleared (global reset requires admin token)';
+        }
+      } catch (_) {
+        statusNote = 'View cleared locally';
+      }
       var probeRes = document.getElementById('probe-results');
       var probeErr = document.getElementById('probe-error');
       var probeIdle = document.getElementById('probe-idle');
@@ -186,7 +197,7 @@
       if (probeRes) probeRes.hidden = true;
       if (probeErr) probeErr.hidden = true;
       if (probeIdle) probeIdle.hidden = false;
-      if (probeMeta) probeMeta.textContent = 'Ready';
+      if (probeMeta) probeMeta.textContent = statusNote;
       refreshRadar();
     });
   }
