@@ -14,8 +14,13 @@ TARGET_BACKEND_URL: str = os.getenv("TARGET_BACKEND_URL", "https://aws-2-u2md.on
 STRICT_ENTITLEMENTS: bool = os.getenv("NOCOPY_STRICT_ENTITLEMENTS", "false").lower() == "true"
 ALLOW_PRIVATE_PROXY_TARGETS: bool = os.getenv("NOCOPY_ALLOW_PRIVATE_TARGETS", "false").lower() == "true"
 ADMIN_TOKEN: str = os.getenv("NOCOPY_ADMIN_TOKEN", "")
+REQUIRE_ADMIN_AUTH: bool = os.getenv("NOCOPY_REQUIRE_ADMIN_AUTH", "false").lower() == "true"
 TRUST_PROXY_HEADERS: bool = os.getenv("NOCOPY_TRUST_PROXY_HEADERS", "true").lower() == "true"
 COMPOSITE_RISK_TTL_SECONDS: int = int(os.getenv("NOCOPY_COMPOSITE_RISK_TTL", "1800"))
+SDUI_ACTION_TOKEN_TTL_SECONDS: int = int(os.getenv("NOCOPY_SDUI_TOKEN_TTL", "900"))
+ENTITLEMENT_TOKEN_TTL_SECONDS: int = int(os.getenv("NOCOPY_ENTITLEMENT_TOKEN_TTL", "3600"))
+DEMO_RATE_LIMIT_PER_MIN: int = int(os.getenv("NOCOPY_DEMO_RATE_LIMIT_PER_MIN", "30"))
+MAX_UPSTREAM_BODY_BYTES: int = int(os.getenv("NOCOPY_MAX_UPSTREAM_BODY_BYTES", str(5 * 1024 * 1024)))
 EXPOSE_DECODE_MAP_HEADER: bool = os.getenv("NOCOPY_EXPOSE_DECODE_MAP_HEADER", "false").lower() == "true"
 CORS_ALLOW_ORIGINS: list[str] = [
     origin.strip()
