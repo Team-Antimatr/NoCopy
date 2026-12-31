@@ -1,6 +1,10 @@
 export type Severity = "critical" | "high" | "moderate" | "low";
 export type DimensionId = "D1" | "D2" | "D3" | "D4" | "D5" | "D6";
-export type EffortBand = "< 1 hour" | "1–3 days" | "1–4 weeks" | "3–12+ months";
+export type EffortBand =
+  | "Automated < 1 hr extraction"
+  | "Scripted recon exposed"
+  | "Partial surface exposed"
+  | "Blocked (manual rebuild required)";
 
 export interface Finding {
   ruleId: string;
