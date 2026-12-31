@@ -8,37 +8,37 @@
     '1': {
       ghostdom: {
         tag: 'GhostDOM · Plane A',
-        copy: 'Removes data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving semantic HTML and aria-* accessibility attributes, then injects a pre-load fetch/XHR guard and invisible honeypot trap links.'
+        copy: 'Strips data-testid, data-cy, data-qa, data-pendo-id, and Sentry attributes while preserving aria-* accessibility, then injects a continuous guard (window.__re setter trap, MutationObserver for #__re-out dumps, prototype/CDP checks, and zero-trajectory click telemetry).'
       },
       polymorphic: {
         tag: 'Polymorphic API · Plane B',
-        copy: 'Renames every JSON key using session-bound HMAC-SHA256 digests with zero plaintext prefix leaks, shuffles key order, injects chaff fields, and encodes string values so harvested schemas break across sessions.'
+        copy: 'Renames JSON keys via session-bound HMAC-SHA256 and encodes values with a per-session XOR cipher—with zero X-Shield-Decode-Map response header leakage. Browser apps receive a single-use compiled JS decoder closure.'
       },
       sdui: {
-        tag: 'SDUI Paywall Gate · Plane B',
-        copy: 'Evaluates free vs. Pro entitlements strictly server-side using optional HMAC-signed X-Entitlement-Token headers and returns opaque component blocks—preventing client-side paywall inspection or query-param bypasses.'
+        tag: 'SDUI & Server Actions · Plane B',
+        copy: 'Keeps pricing math, entitlements, and Pro workflows completely off client JS bundles—evaluating HMAC-signed X-Entitlement-Token headers and session-bound SDUI action tokens strictly on the server.'
       },
       spectator: {
-        tag: 'Hidden Spectator · Telemetry',
-        copy: 'Scores request cadence, systematic recon sweeps, artifact probing, and client tamper beacons passively. Escalates scrapers from clean to watch to shadow (200 OK decoy) with deterministic wm_* Trap-Street watermarks.'
+        tag: 'Hidden Spectator · Composite Risk',
+        copy: 'Binds risk to composite keys (IP subnet + TLS/JA3/UA + account ID) so cookie rotation cannot reset risk_score to 0. Detects sequential ID enumeration, JS bundle sweeps, and tamper beacons before flipping silently to 200 OK watermarked decoys.'
       }
     },
     '2': {
       client: {
         tag: 'Ingress · Client / Bot',
-        copy: 'Browsers, mobile apps, and automated REA/RES agents interact with your standard endpoints. Legitimate browsers receive transparent responses with zero CAPTCHA friction or SEO cloaking.'
+        copy: 'Browsers, mobile apps, and automated REA/RES agents hit standard routes. Legitimate users receive full upstream status codes, auth headers, and zero CAPTCHA friction.'
       },
       proxy: {
         tag: 'Universal Proxy · /proxy/target',
-        copy: 'Sits in front of any React, Next.js, Vue, Node, or Python app with zero frontend rewrite—blocking private/metadata SSRF targets, passing CSS/images untouched, and silently quarantining .map and .env probes.'
+        copy: 'Session-scoped reverse proxy (admin-token gated for global defaults) with DNS-resolved SSRF checks at register & fetch time, HTML/CSS root-relative asset rewriting, Authorization/Cookie forwarding, and silent .map quarantine.'
       },
       middleware: {
-        tag: 'FastAPI Middleware · 1-Line Integration',
-        copy: 'Drop-in NoCopyShieldMiddleware wraps existing FastAPI/Starlette routes directly while preserving upstream headers, multi-value Set-Cookie headers, and 204/304 responses cleanly.'
+        tag: 'FastAPI Middleware · Contract-Safe',
+        copy: 'Drop-in NoCopyShieldMiddleware defaults to api_mode="compatible" (zero breakage for unmodified frontends) with optional api_mode="polymorphic" using OpenAPI key discovery and single-use compiled decoders.'
       },
       origin: {
         tag: 'Upstream Origin · Protected',
-        copy: 'Your application servers, internal backend hostnames, source maps, and Pro entitlement rules remain isolated behind NoCopy so reverse-engineering agents never observe raw origin contracts.'
+        copy: 'Internal origins, source maps, pricing formulas, and Pro workflows remain isolated server-side; shadow-flagged agents receive 200 OK watermarked decoys and stub JS bundles.'
       }
     }
   };
@@ -124,7 +124,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var data = await res.json();
       dot.className = 'health-dot is-online';
-      txt.textContent = 'Gateway Online v' + (data.version || '0.2.0');
+      txt.textContent = 'Gateway Online v' + (data.version || '0.3.0');
     } catch (err) {
       dot.className = 'health-dot is-offline';
       txt.textContent = 'Gateway Offline';
@@ -395,9 +395,10 @@
         var res = await fetch('/api/demo/polymorphic-compare');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var data = await res.json();
+        var hdrBadge = data.decode_map_header_leaked ? '<span class="badge badge-red">Header Exposed</span>' : '<span class="badge badge-green">No Wire Decode Map</span>';
         out.innerHTML =
           '<div class="sub-panel">' +
-            '<div class="sub-panel-head"><span class="sub-panel-title">Session A (Scrambled)</span>' + renderSessionPillHtml(data.session_a.session_id) + '</div>' +
+            '<div class="sub-panel-head"><span class="sub-panel-title">Session A (Scrambled + XOR)</span>' + renderSessionPillHtml(data.session_a.session_id) + '</div>' +
             '<pre class="code-block code-block--tall">' + esc(JSON.stringify(data.session_a.payload, null, 2)) + '</pre>' +
           '</div>' +
           '<div class="sub-panel">' +
@@ -405,7 +406,7 @@
             '<pre class="code-block code-block--tall">' + esc(JSON.stringify(data.session_b.payload, null, 2)) + '</pre>' +
           '</div>' +
           '<div class="sub-panel sub-panel--success">' +
-            '<div class="sub-panel-head"><span class="sub-panel-title">Authorized Decoded JSON</span><span class="badge badge-green">Lossless</span></div>' +
+            '<div class="sub-panel-head"><span class="sub-panel-title">Server / Compiled Decode</span>' + hdrBadge + '</div>' +
             '<pre class="code-block code-block--tall">' + esc(JSON.stringify(data.decoded_session_a, null, 2)) + '</pre>' +
           '</div>';
         refreshRadarAndLogs();
