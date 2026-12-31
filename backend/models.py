@@ -30,6 +30,7 @@ class SessionRecord(Base):
     route_history_json: Mapped[str] = mapped_column(Text, default="[]")
     request_count: Mapped[int] = mapped_column(Integer, default=0)
     poly_seed: Mapped[str] = mapped_column(String(64))
+    watermark_id: Mapped[str] = mapped_column(String(24), default="", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
