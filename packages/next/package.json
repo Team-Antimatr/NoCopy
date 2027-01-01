@@ -1,7 +1,7 @@
 {
   "name": "@nocopy/next",
   "version": "0.1.0",
-  "description": "Zero-latency Next.js build hardening (withNoCopy), tenant-scoped fail-open Edge Anti-Recon Middleware, and covert per-tenant Trap-Street watermarking.",
+  "description": "Web Crypto Edge-native Next.js build hardening (withNoCopy), tenant-scoped fail-open Edge Anti-Recon Middleware, and covert per-tenant Trap-Street watermarking.",
   "type": "module",
   "license": "SEE LICENSE IN ../../LICENSE",
   "main": "./src/index.mjs",
