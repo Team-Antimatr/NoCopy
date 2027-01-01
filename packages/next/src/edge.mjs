@@ -1,16 +1,18 @@
 /**
  * Sub-2ms, tenant-scoped, fail-open Edge Anti-Recon Middleware SDK.
  *
- * Designed specifically to catch stealth real-Chrome / CDP trial crawlers
- * (alextnetto/res) that avoid window.__re, #__re-out, .map probes, and hidden traps:
+ * Uses Web Crypto API (zero node:* imports) for native compatibility with
+ * Vercel Next.js Edge Runtime, Cloudflare Workers, and Node 20+.
+ *
+ * Security design:
  *   - Scopes every risk key strictly by tenantId + (authenticated accountId OR exact /32 IP)
  *     so zero cross-tenant bleed and zero /24 corporate NAT collateral damage occur.
- *   - Progressive rollout: SHADOW (observe) -> SILENT_CANARY (tag for Trap-Street injection)
- *     -> ADAPTIVE_ENFORCE (opt-in 429 throttle).
- *   - Hard fail-open circuit breaker (default 5 ms timeout) ensures zero prod outages.
+ *   - Emits `internalRequestHeaders` (NEVER client response headers) + `applyInternalHeaders()`
+ *     helper that strips spoofed inbound `x-nocopy-*` headers before forwarding downstream.
+ *   - Progressive rollout: SHADOW -> SILENT_CANARY -> ADAPTIVE_ENFORCE with fail-open circuit breaker.
  */
 
-import crypto from "node:crypto";
+import { createHmacSigner } from "./crypto.mjs";
 
 const STATIC_EXT_RE = /\.(?:css|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)$/i;
 const NUMERIC_SEG_RE = /\/(\d+)(?=\/|$)/g;
@@ -41,10 +43,6 @@ export class MemoryReconStore {
   clear() {
     this._map.clear();
   }
-}
-
-function hmacShort(secret, material) {
-  return crypto.createHmac("sha256", secret).update(material).digest("hex").slice(0, 24);
 }
 
 function extractClientIp(request) {
@@ -85,6 +83,25 @@ function withTimeout(promise, timeoutMs) {
   ]);
 }
 
+/**
+ * Clone incoming request headers for `NextResponse.next({ request: { headers } })`,
+ * stripping any untrusted client-supplied `x-nocopy-*` headers before attaching
+ * verified server-internal decision headers. Never copy these onto client responses.
+ */
+export function applyInternalHeaders(request, decision) {
+  const nextHeaders = new Headers(request.headers);
+  for (const key of [...nextHeaders.keys()]) {
+    if (key.toLowerCase().startsWith("x-nocopy-")) {
+      nextHeaders.delete(key);
+    }
+  }
+  const internal = (decision && decision.internalRequestHeaders) || {};
+  for (const [k, v] of Object.entries(internal)) {
+    nextHeaders.set(k, String(v));
+  }
+  return nextHeaders;
+}
+
 export function createNoCopyEdgeShield(options) {
   if (!options || !options.tenantId || !options.secret) {
     throw new Error("createNoCopyEdgeShield requires 'tenantId' and 'secret'.");
@@ -107,6 +124,8 @@ export function createNoCopyEdgeShield(options) {
       null,
   } = options;
 
+  const hmacHex = createHmacSigner(secret);
+
   async function evaluate(request, nowMs = Date.now()) {
     const started = performance.now();
     const url = new URL(request.url);
@@ -122,15 +141,19 @@ export function createNoCopyEdgeShield(options) {
     const identityMaterial = rawAccount
       ? `tenant=${tenantId}|acct=${rawAccount}`
       : `tenant=${tenantId}|ip32=${ip32}|ua=${ua}`;
-    const stateKey = `nc:${hmacShort(secret, identityMaterial)}`;
 
     try {
+      const stateKey = `nc:${await hmacHex(identityMaterial, 24)}`;
       const existing = await withTimeout(store.get(stateKey), timeoutMs);
       const cutoff = nowMs - windowSeconds * 1000;
-      const priorEvents = existing && Array.isArray(existing.events)
-        ? existing.events.filter((ev) => ev.ts >= cutoff)
-        : [];
-      const events = [...priorEvents, { ts: nowMs, path: pathname.slice(0, 200), query: query.slice(0, 200) }].slice(-60);
+      const priorEvents =
+        existing && Array.isArray(existing.events)
+          ? existing.events.filter((ev) => ev.ts >= cutoff)
+          : [];
+      const events = [
+        ...priorEvents,
+        { ts: nowMs, path: pathname.slice(0, 200), query: query.slice(0, 200) },
+      ].slice(-60);
 
       let riskScore = existing ? Math.max(0, existing.riskScore - 2) : 0;
       const signals = [];
@@ -211,7 +234,8 @@ export function createNoCopyEdgeShield(options) {
         else if (tier === "canary") action = "canary";
       }
 
-      const headers = {
+      // Strictly internal request headers forwarded downstream via NextResponse.next({ request: { headers } })
+      const internalRequestHeaders = {
         "x-nocopy-tier": tier,
         "x-nocopy-mode": mode,
         ...(action === "canary" ? { "x-nocopy-canary": "1" } : {}),
@@ -224,7 +248,7 @@ export function createNoCopyEdgeShield(options) {
         action,
         riskScore,
         signals,
-        headers,
+        internalRequestHeaders,
         failedOpen: false,
         latencyMs: Math.round((performance.now() - started) * 100) / 100,
       };
@@ -237,7 +261,7 @@ export function createNoCopyEdgeShield(options) {
         action: "allow",
         riskScore: 0,
         signals: ["store_fail_open"],
-        headers: { "x-nocopy-tier": "clean", "x-nocopy-fail-open": "1" },
+        internalRequestHeaders: { "x-nocopy-tier": "clean", "x-nocopy-fail-open": "1" },
         failedOpen: true,
         latencyMs: Math.round((performance.now() - started) * 100) / 100,
       };
