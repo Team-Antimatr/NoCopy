@@ -1,0 +1,33 @@
+{
+  "name": "@nocopy/next",
+  "version": "0.1.0",
+  "description": "Zero-latency Next.js build hardening (withNoCopy), tenant-scoped fail-open Edge Anti-Recon Middleware, and covert per-tenant Trap-Street watermarking.",
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "main": "./src/index.mjs",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "nextjs",
+    "edge-middleware",
+    "anti-scraping",
+    "watermarking",
+    "trap-street",
+    "ip-protection"
+  ]
+}
