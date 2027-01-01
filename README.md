@@ -7,7 +7,7 @@
 [![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-9d4edd?style=flat-square)](LICENSE)
 [![CLI: Node 20+ Zero Deps](https://img.shields.io/badge/CLI-Node%2020%2B%20%C2%B7%200%20Deps-140d1e?style=flat-square&labelColor=3c096c)](packages/cli/README.md)
 [![Runtime: FastAPI · Python 3.11+](https://img.shields.io/badge/Runtime-FastAPI%20%C2%B7%20Python%203.11%2B-140d1e?style=flat-square&labelColor=3c096c)](backend/main.py)
-[![Verification: 42 Passing](https://img.shields.io/badge/Checks-30%20Pytest%20%2B%2012%20Node-103320?style=flat-square&color=16a34a)](tests/test_hardening.py)
+[![Verification: 43 Passing](https://img.shields.io/badge/Checks-30%20Pytest%20%2B%2013%20Node-103320?style=flat-square&color=16a34a)](tests/test_hardening.py)
 
 <br />
 
