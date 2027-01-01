@@ -7,14 +7,16 @@
 [![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-9d4edd?style=flat-square)](LICENSE)
 [![CLI: Node 20+ Zero Deps](https://img.shields.io/badge/CLI-Node%2020%2B%20%C2%B7%200%20Deps-140d1e?style=flat-square&labelColor=3c096c)](packages/cli/README.md)
 [![Runtime: FastAPI · Python 3.11+](https://img.shields.io/badge/Runtime-FastAPI%20%C2%B7%20Python%203.11%2B-140d1e?style=flat-square&labelColor=3c096c)](backend/main.py)
-[![Verification: 36 Passing](https://img.shields.io/badge/Checks-30%20Pytest%20%2B%206%20CLI-103320?style=flat-square&color=16a34a)](tests/test_hardening.py)
+[![Verification: 42 Passing](https://img.shields.io/badge/Checks-30%20Pytest%20%2B%2012%20Node-103320?style=flat-square&color=16a34a)](tests/test_hardening.py)
 
 <br />
 
 [**Live Console**](https://nocopy-hkqt.onrender.com/) &nbsp;&middot;&nbsp;
 [**Executive HTML Report**](https://nocopy-hkqt.onrender.com/api/audit/benchapp/report.html?mode=compare) &nbsp;&middot;&nbsp;
-[**OpenAPI Docs**](https://nocopy-hkqt.onrender.com/docs) &nbsp;&middot;&nbsp;
-[**CLI Guide**](packages/cli/README.md)
+[**CLI Guide**](packages/cli/README.md) &nbsp;&middot;&nbsp;
+[**MCP Server**](packages/mcp/README.md) &nbsp;&middot;&nbsp;
+[**Next.js SDK**](packages/next/README.md) &nbsp;&middot;&nbsp;
+[**OpenAPI Docs**](https://nocopy-hkqt.onrender.com/docs)
 
 </div>
 
@@ -38,7 +40,9 @@ Conventional WAFs either miss real-Chrome sessions or return noisy `403`/`429` e
 | Layer | Where It Runs | What It Does |
 | :--- | :--- | :--- |
 | **Static & Build-Time Posture** ([`packages/cli`](packages/cli/README.md)) | Local terminal & GitHub Actions (**100% local · Zero-Source-Retention**) | Zero-dependency Node.js CLI auditing Next.js, Vite, and Web repos across **6 exposure dimensions (`D1–D6`)**. Exports dark-mode Executive HTML, SARIF 2.1.0 for GitHub Code Scanning, PR Markdown, and build-time Next.js hardening (`0 ms` runtime latency, `aria-*` preserved). |
-| **GhostDOM & Continuous Client Guard** ([`ghostdom.py`](backend/modules/ghostdom.py)) | Edge / Gateway / Middleware | Strips QA & telemetry selectors (`data-testid`, `data-cy`, `data-pendo-id`, Sentry tags) while preserving WCAG `aria-*`. Injects a `<head>` guard (`window.__re` setter trap, `#__re-out` `MutationObserver`, native `fetch`/`XHR`/`Response`/`WebSocket` integrity checks, passive click sensors) and offscreen honeypot traps. |
+| **Shift-Left Coding-Agent MCP** ([`packages/mcp`](packages/mcp/README.md)) | Claude Code, Cursor, Codex & Antigravity (**100% local stdio**) | Zero-dependency JSON-RPC 2.0 MCP server (`nocopy_audit_code`, `nocopy_suggest_split`, `nocopy_scan_repo`) that catches client-side paywalls, pricing formulas, and system prompts while code is written and generates `"use server"` split refactors. |
+| **Next.js Build, Edge & Trap-Street SDK** ([`packages/next`](packages/next/README.md)) | `next.config.ts`, Edge Middleware & Route Handlers | Drop-in `withNoCopy` config wrapper, fail-open tenant-scoped Edge Anti-Recon Middleware (`/32` IP + authenticated account behavioral graph catching stealth CDP crawlers), and covert schema-native per-tenant Trap-Street watermarking (no visible `_trace_wm` debug keys). |
+| **GhostDOM & Continuous Client Guard** ([`ghostdom.py`](backend/modules/ghostdom.py)) | Python Gateway / Middleware | Strips QA & telemetry selectors (`data-testid`, `data-cy`, `data-pendo-id`, Sentry tags) while preserving WCAG `aria-*`. Injects a `<head>` guard (`window.__re` setter trap, `#__re-out` `MutationObserver`, native `fetch`/`XHR`/`Response`/`WebSocket` integrity checks, passive click sensors) and offscreen honeypot traps. |
 | **Polymorphic API & Compiled Decoder** ([`polymorphic.py`](backend/modules/polymorphic.py)) | Gateway / Middleware (`api_mode="polymorphic"`) | Renames JSON keys with per-session HMAC digests, XOR-encodes string values with a session-derived key, and mixes chaff fields. Never emits plaintext decode maps in HTTP headers; serves a single-use nonce-bound compiled JS decoder closure (`/api/shield/decoder.js?n=...`). |
 | **Server-Driven UI & Action Gate** ([`sdui.py`](backend/modules/sdui.py)) | Backend (`SDUIEngine`) | Moves pricing curves, paywall entitlements, and gated workflows off client JS bundles behind expiring HMAC-signed, session-bound action tokens. |
 | **Composite Spectator & Shadow Deception** ([`spectator.py`](backend/modules/spectator.py), [`orchestrator.py`](backend/orchestrator.py)) | Backend Orchestrator | Scores cadence, sequential ID enumeration (`/products/1..7`), JS bundle sweeps, and tamper beacons across `IPv4 /24` (or `IPv6 /48`) + TLS/JA3 + UA + optional authenticated account hash. Flagged sessions stay on `200 OK` and receive indexed watermarked decoys (`_trace_wm`) and sandbox JS stubs. |
@@ -186,8 +190,8 @@ node packages/cli/bin/nocopy.mjs compare ./benchapp/unprotected ./benchapp/harde
 # 3. Scaffold a GitHub Actions CI gate and Next.js build-hardening snippet
 node packages/cli/bin/nocopy.mjs init . --write
 
-# 4. Run CLI verification suite
-node --test packages/cli/test/cli.test.mjs
+# 4. Run CLI, MCP, and Next.js SDK verification suites
+node --test packages/cli/test/cli.test.mjs packages/mcp/test/mcp.test.mjs packages/next/test/next.test.mjs
 ```
 
 ### B. Runtime Shield Gateway & Verification Suite
@@ -229,7 +233,10 @@ app.add_middleware(
 
 ```text
 NoCopy/
-├── packages/cli/          # Zero-dependency Node.js CLI (@nocopy/cli): D1–D6 scanner, HTML/SARIF/Markdown reporters & tests
+├── packages/
+│   ├── cli/               # Zero-dependency Node.js CLI (@nocopy/cli): D1–D6 scanner, HTML/SARIF/Markdown reporters & tests
+│   ├── mcp/               # Zero-dependency MCP server (@nocopy/mcp) for Claude Code, Cursor, Codex & Antigravity
+│   └── next/              # Zero-dependency Next.js SDK (@nocopy/next): withNoCopy, fail-open Edge shield & Trap-Street engine
 ├── benchapp/
 │   ├── unprotected/       # Next.js 15 App Router baseline (17 static, client-IP, DOM, API & AI leaks)
 │   └── hardened/          # Hardened Next.js 15 App Router counterpart (0 leaks, Server Actions, auth/rate-limit, canary)
