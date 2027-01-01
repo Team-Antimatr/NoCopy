@@ -55,7 +55,7 @@ router = APIRouter(tags=["Universal Proxy"])
 _DEFAULT_TARGET: dict[str, object] = {
     "frontend_url": TARGET_FRONTEND_URL.rstrip("/"),
     "backend_url": TARGET_BACKEND_URL.rstrip("/"),
-    "polymorphic": True,
+    "polymorphic": False,
     "known_keys": [],
 }
 
@@ -115,11 +115,11 @@ _SENSITIVE_JS_ASSIGN_RE = re.compile(
 
 
 class TargetConfigRequest(BaseModel):
-    """Runtime target registration payload (scoped to caller session by default)."""
+    """Runtime target registration payload (scoped to caller session; defaults to compatible SPA mode)."""
 
     frontend_url: HttpUrl
     backend_url: HttpUrl | None = None
-    polymorphic: bool = True
+    polymorphic: bool = False
     known_keys: list[str] = Field(default_factory=list, max_length=256)
     scope: Literal["session", "global"] = "session"
 
