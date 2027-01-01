@@ -1,0 +1,35 @@
+{
+  "name": "@nocopy/mcp",
+  "version": "0.1.0",
+  "description": "Zero-Source-Retention MCP Server for Claude Code, Cursor, Codex, and Antigravity — catches client-side IP leaks, paywall rules, and prompt exposure while code is written.",
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "bin": {
+    "nocopy-mcp": "./bin/nocopy-mcp.mjs"
+  },
+  "main": "./src/server.mjs",
+  "exports": {
+    ".": "./src/server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/nocopy-mcp.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "nextjs",
+    "ip-protection",
+    "claude-code",
+    "cursor"
+  ]
+}
