@@ -41,7 +41,7 @@ Conventional WAFs either miss real-Chrome sessions or return noisy `403`/`429` e
 | :--- | :--- | :--- |
 | **Static & Build-Time Posture** ([`packages/cli`](packages/cli/README.md)) | Local terminal & GitHub Actions (**100% local · Zero-Source-Retention**) | Zero-dependency Node.js CLI auditing Next.js, Vite, and Web repos across **6 exposure dimensions (`D1–D6`)**. Exports dark-mode Executive HTML, SARIF 2.1.0 for GitHub Code Scanning, PR Markdown, and build-time Next.js hardening (`0 ms` runtime latency, `aria-*` preserved). |
 | **Shift-Left Coding-Agent MCP** ([`packages/mcp`](packages/mcp/README.md)) | Claude Code, Cursor, Codex & Antigravity (**100% local stdio**) | Zero-dependency JSON-RPC 2.0 MCP server (`nocopy_audit_code`, `nocopy_suggest_split`, `nocopy_scan_repo`) that catches client-side paywalls, pricing formulas, and system prompts while code is written and generates `"use server"` split refactors. |
-| **Next.js Build, Edge & Trap-Street SDK** ([`packages/next`](packages/next/README.md)) | `next.config.ts`, Edge Middleware & Route Handlers | Drop-in `withNoCopy` config wrapper, fail-open tenant-scoped Edge Anti-Recon Middleware (`/32` IP + authenticated account behavioral graph catching stealth CDP crawlers), and covert schema-native per-tenant Trap-Street watermarking (no visible `_trace_wm` debug keys). |
+| **Next.js Build, Edge & Trap-Street SDK** ([`packages/next`](packages/next/README.md)) | `next.config.ts`, Edge Middleware & Route Handlers (**Web Crypto · 0 `node:*` imports**) | Drop-in `withNoCopy` config wrapper, fail-open tenant-scoped Edge Anti-Recon Middleware (`/32` IP + `applyInternalHeaders()` spoof stripping so `x-nocopy-*` never leaks to browsers), and covert 24–32 bit confidence-scored per-tenant Trap-Street watermarking. |
 | **GhostDOM & Continuous Client Guard** ([`ghostdom.py`](backend/modules/ghostdom.py)) | Python Gateway / Middleware | Strips QA & telemetry selectors (`data-testid`, `data-cy`, `data-pendo-id`, Sentry tags) while preserving WCAG `aria-*`. Injects a `<head>` guard (`window.__re` setter trap, `#__re-out` `MutationObserver`, native `fetch`/`XHR`/`Response`/`WebSocket` integrity checks, passive click sensors) and offscreen honeypot traps. |
 | **Polymorphic API & Compiled Decoder** ([`polymorphic.py`](backend/modules/polymorphic.py)) | Gateway / Middleware (`api_mode="polymorphic"`) | Renames JSON keys with per-session HMAC digests, XOR-encodes string values with a session-derived key, and mixes chaff fields. Never emits plaintext decode maps in HTTP headers; serves a single-use nonce-bound compiled JS decoder closure (`/api/shield/decoder.js?n=...`). |
 | **Server-Driven UI & Action Gate** ([`sdui.py`](backend/modules/sdui.py)) | Backend (`SDUIEngine`) | Moves pricing curves, paywall entitlements, and gated workflows off client JS bundles behind expiring HMAC-signed, session-bound action tokens. |
@@ -164,7 +164,7 @@ Rotating `X-Shield-Session` or dropping cookies from the same IP/UA still inheri
 - **Executive HTML Report (BenchApp Before vs. After):** https://nocopy-hkqt.onrender.com/api/audit/benchapp/report.html?mode=compare
 - **Live BenchApp Posture JSON:** `GET /api/audit/benchapp`
 - **OpenAPI / Swagger Docs:** https://nocopy-hkqt.onrender.com/docs
-- **Universal Proxy:** Register a session-scoped target via `POST /api/targets/register` and browse at `/proxy/target`
+- **Universal Proxy:** Register a session-scoped target via `POST /api/targets/register` (defaults to `polymorphic: false` for safe SPA compatibility) and browse at `/proxy/target`
 
 > **Production Safety on Render:** Hosted Render deployments automatically enforce fail-closed admin auth (`403` on `/api/logs`, `/api/sessions`, `/api/watermark/verify`, and `/api/sessions/reset`), strict signed entitlements, demo rate limiting, security headers, and demo-scoped public Spectator Radar redaction.
 
@@ -194,7 +194,42 @@ node packages/cli/bin/nocopy.mjs init . --write
 node --test packages/cli/test/cli.test.mjs packages/mcp/test/mcp.test.mjs packages/next/test/next.test.mjs
 ```
 
-### B. Runtime Shield Gateway & Verification Suite
+### B. Next.js Edge Shield, Trap-Street & Coding-Agent MCP
+
+Both `@nocopy/next` (Web Crypto API, zero `node:*` imports, compatible with Vercel Edge Runtime, Cloudflare Workers, and Node 20+) and `@nocopy/mcp` ship with zero runtime dependencies:
+
+```ts
+// middleware.ts — Fail-open tenant-scoped Edge shield (never leaks x-nocopy-* to browser responses)
+import { NextResponse } from "next/server";
+import { applyInternalHeaders, createNoCopyEdgeShield } from "@nocopy/next";
+
+const shield = createNoCopyEdgeShield({
+  tenantId: "acme-prod",
+  secret: process.env.NOCOPY_SECRET!,
+  mode: "SILENT_CANARY",
+});
+
+export async function middleware(request: Request) {
+  const decision = await shield.evaluate(request);
+  const requestHeaders = applyInternalHeaders(request, decision);
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
+```
+
+Connect `@nocopy/mcp` to Claude Code, Cursor, Codex, or Antigravity via `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "nocopy": {
+      "command": "node",
+      "args": ["/absolute/path/to/NoCopy/packages/mcp/bin/nocopy-mcp.mjs"]
+    }
+  }
+}
+```
+
+### C. Runtime Shield Gateway & Verification Suite
 
 Requires **Python 3.11+**:
 
@@ -211,7 +246,7 @@ Run the automated before/after recon comparison against a running server:
 .\.venv\Scripts\python.exe -m harness.rea_recon
 ```
 
-### C. Drop-in FastAPI Middleware
+### D. Drop-in FastAPI Middleware
 
 `NoCopyShieldMiddleware` defaults to `api_mode="compatible"` so existing frontends keep working without changes while getting GhostDOM, continuous tamper handling (`/__shield/signal`), composite risk binding, honeypots (`/__trap/*`), and `200 OK` shadow decoys. Pass `api_mode="polymorphic"` to enable per-session key scrambling and compiled JS decoders (`/__shield/decoder.js`).
 
@@ -236,7 +271,7 @@ NoCopy/
 ├── packages/
 │   ├── cli/               # Zero-dependency Node.js CLI (@nocopy/cli): D1–D6 scanner, HTML/SARIF/Markdown reporters & tests
 │   ├── mcp/               # Zero-dependency MCP server (@nocopy/mcp) for Claude Code, Cursor, Codex & Antigravity
-│   └── next/              # Zero-dependency Next.js SDK (@nocopy/next): withNoCopy, fail-open Edge shield & Trap-Street engine
+│   └── next/              # Edge-native Web Crypto Next.js SDK (@nocopy/next): withNoCopy, Edge shield & Trap-Street engine
 ├── benchapp/
 │   ├── unprotected/       # Next.js 15 App Router baseline (17 static, client-IP, DOM, API & AI leaks)
 │   └── hardened/          # Hardened Next.js 15 App Router counterpart (0 leaks, Server Actions, auth/rate-limit, canary)
