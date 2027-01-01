@@ -1,6 +1,8 @@
 # `@nocopy/next`
 
-**Zero-dependency Next.js build hardening, tenant-scoped fail-open Edge Anti-Recon Middleware, and covert per-tenant Trap-Street watermarking.**
+**Web Crypto Edge-native Next.js build hardening, tenant-scoped fail-open Edge Anti-Recon Middleware, and covert per-tenant Trap-Street watermarking.**
+
+- **Edge & Workers Native:** Zero `node:*` imports — uses `globalThis.crypto.subtle` (Web Crypto API) so it runs natively on **Vercel Next.js Edge Runtime, Cloudflare Workers, Deno, Bun, and Node 20+**.
 
 ## 1. Zero-Latency Build Hardening (`next.config.ts`)
 
@@ -16,11 +18,13 @@ export default withNoCopy({
 
 ## 2. Tenant-Scoped Fail-Open Edge Anti-Recon (`middleware.ts`)
 
-Detects stealth real-Chrome / CDP trial-account crawlers (`alextnetto/res`) via route-coverage sweeps, sequential numeric ID enumeration, and robotic cadence — even if they never touch `window.__re`, `.map`, or hidden DOM traps. Scopes keys per `tenantId` + authenticated account or exact `/32` IP (preventing cross-tenant bleed and `/24` corporate NAT collateral damage) with a hard `5 ms` fail-open circuit breaker:
+Detects stealth real-Chrome / CDP trial-account crawlers (`alextnetto/res`) via route-coverage sweeps, sequential numeric ID enumeration, and robotic cadence — even when they never touch `window.__re`, `.map`, or hidden DOM traps.
+
+> **Important:** Always forward `decision.internalRequestHeaders` downstream to your origin using `applyInternalHeaders(request, decision)` inside `NextResponse.next({ request: { headers } })` — **never copy `x-nocopy-*` onto client HTTP response headers**, or attackers inspecting DevTools will immediately see they were flagged.
 
 ```ts
 import { NextResponse } from "next/server";
-import { createNoCopyEdgeShield } from "@nocopy/next";
+import { applyInternalHeaders, createNoCopyEdgeShield } from "@nocopy/next";
 
 const shield = createNoCopyEdgeShield({
   tenantId: "acme-prod",
@@ -33,15 +37,15 @@ export async function middleware(request: Request) {
   if (decision.action === "throttle") {
     return NextResponse.json({ error: "Rate limited" }, { status: 429 });
   }
-  const res = NextResponse.next();
-  for (const [k, v] of Object.entries(decision.headers)) res.headers.set(k, v);
-  return res;
+  // Strips spoofed inbound x-nocopy-* headers and forwards verified signals strictly server-side
+  const requestHeaders = applyInternalHeaders(request, decision);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 ```
 
 ## 3. Covert Per-Tenant Trap-Street Watermarking
 
-Embeds schema-native synthetic canary records or 12-bit sub-unit numeric fingerprints into paginated API/RAG responses (no telltale `_trace_wm` debug keys) and verifies leaked copies back to the exact source account:
+Embeds schema-native synthetic canary records (`32-bit` keyspace, `high` confidence) or adaptive `24–32 bit` sub-unit numeric fingerprints into paginated API/RAG responses (zero `_trace_wm` debug keys). Shorter `12–23` element arrays are explicitly labeled `soft_signal` so small samples never trigger false standalone accusations:
 
 ```ts
 import { createTrapStreetEngine } from "@nocopy/next";
@@ -51,7 +55,7 @@ const trap = createTrapStreetEngine({
   secret: process.env.NOCOPY_SECRET!,
 });
 
-const { items } = trap.injectCanaryRecord(rows, session.accountId, ({ id, revision }) => ({
+const { items } = await trap.injectCanaryRecord(rows, session.accountId, ({ id, revision }) => ({
   id,
   revision,
   title: "Reference Architecture Template",
