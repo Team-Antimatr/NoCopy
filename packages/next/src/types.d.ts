@@ -6,6 +6,7 @@ export interface WithNoCopyOptions {
 
 export type ShieldMode = "SHADOW" | "SILENT_CANARY" | "ADAPTIVE_ENFORCE";
 export type ReconTier = "clean" | "watch" | "canary" | "enforce";
+export type AttributionConfidence = "high" | "soft_signal" | "insufficient";
 
 export interface ReconState {
   events: Array<{ ts: number; path: string; query: string }>;
@@ -38,7 +39,8 @@ export interface EdgeDecision {
   action: "allow" | "canary" | "throttle";
   riskScore: number;
   signals: string[];
-  headers: Record<string, string>;
+  /** Internal request headers to forward downstream via applyInternalHeaders(); never expose on client HTTP responses. */
+  internalRequestHeaders: Record<string, string>;
   failedOpen: boolean;
   latencyMs: number;
 }
@@ -47,6 +49,15 @@ export interface TrapStreetOptions {
   secret: string;
   tenantId: string;
   bucketHours?: number;
+}
+
+export interface AttributionMatch {
+  accountId: string;
+  bucket: number;
+  tag: string;
+  matchType: "canary_record" | "precision_fingerprint";
+  bitWidth: number;
+  confidence: "high" | "soft_signal";
 }
 
 export function withNoCopy<T extends Record<string, unknown>>(
@@ -60,34 +71,42 @@ export class MemoryReconStore implements ReconStore {
   clear(): void;
 }
 
+export function applyInternalHeaders(request: Request, decision: EdgeDecision): Headers;
+
 export function createNoCopyEdgeShield(options: EdgeShieldOptions): {
   evaluate: (request: Request, nowMs?: number) => Promise<EdgeDecision>;
 };
 
 export function createTrapStreetEngine(options: TrapStreetOptions): {
-  deriveCommitment: (accountId: string, nowMs?: number) => {
-    tag: string;
-    bucket: number;
-    commitmentHash: string;
-  };
+  deriveCommitment: (
+    accountId: string,
+    nowMs?: number
+  ) => Promise<{ tag: string; bucket: number; commitmentHash: string }>;
   injectCanaryRecord: <T extends Record<string, unknown>>(
     items: T[],
     accountId: string,
     templateBuilder: (canary: { id: string; revision: string; bucket: number }) => T,
     nowMs?: number
-  ) => { items: T[]; commitmentHash: string; injectedIndex: number };
+  ) => Promise<{ items: T[]; commitmentHash: string; injectedIndex: number }>;
   embedPrecisionFingerprint: (
     values: number[],
     accountId: string,
     nowMs?: number
-  ) => { values: number[]; tag: string; bucket: number };
+  ) => Promise<{
+    values: number[];
+    tag: string;
+    bucket: number;
+    bitWidth: number;
+    confidence: AttributionConfidence;
+  }>;
   verifyAttribution: (
-    leakedPayload: string | Record<string, unknown>,
+    leakedPayload: string | number[] | Record<string, unknown>,
     candidateAccountIds: string[],
     lookbackBuckets?: number,
     nowMs?: number
-  ) => {
+  ) => Promise<{
     matched: boolean;
-    attributions: Array<{ accountId: string; bucket: number; tag: string; matchType: string }>;
-  };
+    highConfidenceMatched: boolean;
+    attributions: AttributionMatch[];
+  }>;
 };
