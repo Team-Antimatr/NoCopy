@@ -6,18 +6,26 @@
   <title>NoCopy — Developer-First IP Posture &amp; Anti-Recon Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..800&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
 
   <!-- Header Navigation Bar -->
-  <header class="navbar">
+  <header class="navbar" id="site-navbar">
     <div class="container navbar-inner">
-      <a href="#overview" class="brand-wordmark">NoCopy</a>
+      <a href="#overview" class="brand-wordmark" aria-label="NoCopy Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none">
+            <rect x="2" y="2" width="14" height="14" rx="3.5" stroke="currentColor" stroke-width="1.5" />
+            <path d="M6.25 11.75V6.25L11.75 11.75V6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>NoCopy</span>
+      </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#overview">Overview</a>
+        <a href="#overview" class="is-active" aria-current="location">Overview</a>
         <a href="#posture">Next.js Audit</a>
         <a href="#about">Architecture</a>
         <a href="#results">Compare</a>
@@ -29,6 +37,37 @@
         <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="github-nav-link" aria-label="NoCopy GitHub Repository">
           <img src="/assets/github-logo.png" alt="GitHub" />
         </a>
+        <button
+          type="button"
+          id="mobile-nav-toggle"
+          class="nav-menu-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+        >
+          <svg class="icon-menu-open" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <line x1="3.5" y1="6" x2="16.5" y2="6" />
+            <line x1="3.5" y1="10" x2="16.5" y2="10" />
+            <line x1="3.5" y1="14" x2="16.5" y2="14" />
+          </svg>
+          <svg class="icon-menu-close" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <line x1="5" y1="5" x2="15" y2="15" />
+            <line x1="15" y1="5" x2="5" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
+      <div class="container mobile-nav-inner">
+        <nav class="mobile-nav-links" aria-label="Mobile navigation">
+          <a href="#overview" class="is-active">Overview</a>
+          <a href="#posture">Next.js Audit</a>
+          <a href="#about">Architecture</a>
+          <a href="#results">Compare</a>
+          <a href="#tools">Runtime Console</a>
+        </nav>
+        <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="mobile-nav-report">Executive Report ↗</a>
       </div>
     </div>
   </header>
@@ -38,12 +77,6 @@
     <!-- Section 1: Hero -->
     <section class="hero-section" aria-labelledby="hero-title">
       <div class="hero-glow-backdrop" aria-hidden="true"></div>
-      <svg class="hero-accent-left" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-        <path d="M18 24L96 52L54 68L42 102L18 24Z" stroke="#9d4edd" stroke-width="1.5" />
-      </svg>
-      <svg class="hero-accent-right" viewBox="0 0 132 132" fill="none" aria-hidden="true">
-        <path d="M110 22L28 58L68 74L84 112L110 22Z" stroke="#9d4edd" stroke-width="1.5" />
-      </svg>
 
       <div class="container hero-content">
         <span class="hero-eyebrow-pill">
@@ -62,7 +95,7 @@
           <div class="shock-card shock-card--before">
             <div class="shock-head">
               <span class="shock-tag shock-tag--bad">BEFORE · UNPROTECTED</span>
-              <span class="shock-stat shock-stat--bad">3.8s recon · 17 leaks</span>
+              <span class="shock-stat shock-stat--bad tabular-meta">3.8s recon · 17 leaks</span>
             </div>
             <ul class="shock-list">
               <li><code>firebaseConfig</code> &amp; API keys exposed in bundle</li>
@@ -73,7 +106,7 @@
           <div class="shock-card shock-card--after">
             <div class="shock-head">
               <span class="shock-tag shock-tag--good">AFTER · NOCOPY SHIELD</span>
-              <span class="shock-stat shock-stat--good">0 leaks · 200 OK Decoy</span>
+              <span class="shock-stat shock-stat--good tabular-meta">0 leaks · 200 OK Decoy</span>
             </div>
             <ul class="shock-list">
               <li>GhostDOM trap hit → session silently flagged</li>
@@ -109,15 +142,32 @@
         <div class="hero-proof-strip" role="region" aria-label="Verified real-world production tests">
           <span class="proof-strip-label">REAL-WORLD PROOF:</span>
           <span class="proof-chip"><strong>Snipy</strong> (Vercel + Render) · Secrets stripped &amp; decoyed</span>
-          <span class="proof-chip"><strong>NovaGen Survey</strong> (Render) · GhostDOM trapped (<code>100</code>)</span>
-          <span class="proof-chip"><strong>Devfolio</strong> (Next.js) · <code>data-testid</code> 1→0 + <code>wm_*</code></span>
-          <a href="https://github.com/Team-Antimatr/NoCopy/actions" target="_blank" rel="noopener noreferrer" class="proof-chip proof-chip--ci"><strong>36/36 CI Passing</strong> (30 pytest + 6 CLI) ↗</a>
+          <span class="proof-chip"><strong>NovaGen Survey</strong> (Render) · GhostDOM trapped (<code class="tabular-meta">100</code>)</span>
+          <span class="proof-chip"><strong>Devfolio</strong> (Next.js) · <code>data-testid</code> <span class="tabular-meta">1→0</span> + <code>wm_*</code></span>
+          <a href="https://github.com/Team-Antimatr/NoCopy/actions" target="_blank" rel="noopener noreferrer" class="proof-chip proof-chip--ci"><strong class="tabular-meta">36/36 CI Passing</strong> (30 pytest + 6 CLI) ↗</a>
         </div>
 
-        <div class="hero-cli-bar" role="region" aria-label="CLI quickstart command">
-          <span class="cli-prompt" aria-hidden="true">$</span>
-          <code id="hero-cli-cmd">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
-          <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html">Copy</button>
+        <div class="hero-cli-bar hero-terminal" role="region" aria-label="CLI quickstart command">
+          <div class="code-chrome-bar">
+            <div class="chrome-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <span class="chrome-title">terminal · quickstart</span>
+            <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html">
+              <svg class="copy-ico copy-ico--default" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+              </svg>
+              <svg class="copy-ico copy-ico--done" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
+              </svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <div class="hero-terminal-body">
+            <span class="cli-prompt" aria-hidden="true">$</span>
+            <code id="hero-cli-cmd" data-syntax="bash">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
+          </div>
         </div>
 
         <div class="hero-actions">
@@ -132,9 +182,9 @@
     <!-- Section 2: Interactive Next.js / Web Posture Audit & In-Memory Sandbox -->
     <section id="posture" class="posture-section" aria-labelledby="posture-title">
       <div class="container">
-        <div class="console-shell posture-shell">
+        <div class="console-shell posture-shell reveal">
           <div class="console-header">
-            <div>
+            <div class="console-header-copy">
               <span class="section-eyebrow">STATIC &amp; BUILD-TIME AUDIT · NEXT.JS / WEB</span>
               <h2 id="posture-title" class="console-title">Cloneability &amp; IP Exposure Posture Engine</h2>
               <p class="console-sub">Live 6-dimension audit (<code>D1–D6</code>) against <code>morluto/rea</code>, <code>alextnetto/res</code>, logged-off API scraping, and DTSA readiness.</p>
@@ -145,10 +195,12 @@
             </div>
           </div>
 
-          <div class="posture-tabs" role="tablist" aria-label="Posture audit views">
-            <button type="button" class="posture-tab is-active" role="tab" aria-selected="true" data-tab="benchapp">BenchApp Before vs. After</button>
-            <button type="button" class="posture-tab" role="tab" aria-selected="false" data-tab="sandbox">Live In-Memory Code Audit</button>
-            <button type="button" class="posture-tab" role="tab" aria-selected="false" data-tab="cli">CLI &amp; CI Integration</button>
+          <div class="posture-tabs-bar">
+            <div class="posture-tabs" role="tablist" aria-label="Posture audit views">
+              <button type="button" class="posture-tab is-active" role="tab" aria-selected="true" aria-controls="panel-benchapp" data-tab="benchapp">BenchApp Before vs. After</button>
+              <button type="button" class="posture-tab" role="tab" aria-selected="false" aria-controls="panel-sandbox" data-tab="sandbox">Live In-Memory Code Audit</button>
+              <button type="button" class="posture-tab" role="tab" aria-selected="false" aria-controls="panel-cli" data-tab="cli">CLI &amp; CI Integration</button>
+            </div>
           </div>
 
           <!-- Tab 1: Live BenchApp Before vs After -->
@@ -158,7 +210,12 @@
                 <span class="uplift-caption">NEXT.JS 15 APP ROUTER BENCHAPP · AUTOMATED EXTRACTION POSTURE</span>
                 <div class="uplift-flow">
                   <span id="bench-before-effort" class="effort-chip effort-chip--critical">Automated &lt; 1 hr extraction</span>
-                  <span class="uplift-arrow" aria-hidden="true">━━▶</span>
+                  <span class="uplift-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="1" y1="7" x2="25" y2="7" />
+                      <polyline points="20 2.5 25.5 7 20 11.5" />
+                    </svg>
+                  </span>
                   <span id="bench-after-effort" class="effort-chip effort-chip--low">Blocked (manual rebuild required)</span>
                 </div>
               </div>
@@ -185,18 +242,21 @@
                     <th>Dimension</th>
                     <th>Unprotected Next.js</th>
                     <th>Hardened Next.js</th>
-                    <th>Findings Delta</th>
+                    <th class="col-num">Findings Delta</th>
                   </tr>
                 </thead>
                 <tbody id="benchapp-dim-body">
-                  <tr><td colspan="4">Loading live BenchApp posture comparison...</td></tr>
+                  <tr><td colspan="4" class="table-empty-cell">Loading live BenchApp posture comparison...</td></tr>
                 </tbody>
               </table>
             </div>
 
             <div class="findings-header-row">
-              <h3 class="findings-heading">Scanned Baseline Findings &amp; Copy-Paste Next.js Fixes</h3>
-              <div class="sev-filters" id="bench-sev-filters">
+              <div class="findings-title-group">
+                <h3 class="findings-heading">Scanned Baseline Findings &amp; Copy-Paste Next.js Fixes</h3>
+                <span id="bench-findings-count" class="count-pill" aria-live="polite"></span>
+              </div>
+              <div class="sev-filters" id="bench-sev-filters" role="group" aria-label="Filter findings by severity">
                 <button type="button" class="sev-chip is-active" data-sev="all">All</button>
                 <button type="button" class="sev-chip" data-sev="critical">Critical</button>
                 <button type="button" class="sev-chip" data-sev="high">High</button>
@@ -210,29 +270,59 @@
           <!-- Tab 2: Live In-Memory Snippet Sandbox -->
           <div class="posture-panel" id="panel-sandbox" role="tabpanel" hidden>
             <div class="sandbox-toolbar">
-              <span class="trust-inline-badge">● 100% IN-MEMORY · NEVER LOGGED OR STORED</span>
-              <div class="preset-group">
-                <button type="button" class="preset-btn" data-preset="pricing">Leaky Pricing Client</button>
-                <button type="button" class="preset-btn" data-preset="ai-client">Leaky AI Client</button>
-                <button type="button" class="preset-btn" data-preset="api-route">Unauthenticated API</button>
-                <button type="button" class="preset-btn" data-preset="hardened">Hardened Server Action</button>
+              <div class="preset-group" role="tablist" aria-label="Code snippet presets">
+                <button type="button" class="preset-btn is-active" data-preset="pricing" role="tab" aria-selected="true">Leaky Pricing Client</button>
+                <button type="button" class="preset-btn" data-preset="ai-client" role="tab" aria-selected="false">Leaky AI Client</button>
+                <button type="button" class="preset-btn" data-preset="api-route" role="tab" aria-selected="false">Unauthenticated API</button>
+                <button type="button" class="preset-btn" data-preset="hardened" role="tab" aria-selected="false">Hardened Server Action</button>
               </div>
+              <span class="trust-inline-badge">● 100% IN-MEMORY · NEVER LOGGED OR STORED</span>
             </div>
 
-            <div class="sandbox-grid">
+            <div class="sandbox-grid workbench-frame">
               <div class="sandbox-editor-col">
-                <label class="field-label" for="snippet-filename">Virtual File Path (determines client vs. server boundary)</label>
-                <input id="snippet-filename" class="sandbox-input" type="text" value="app/pricing/PricingCalculator.tsx" />
-                <label class="field-label" for="snippet-code">Next.js / React / API Code Snippet</label>
-                <textarea id="snippet-code" class="sandbox-textarea" rows="12" spellcheck="false"></textarea>
-                <div class="sandbox-actions">
-                  <button type="button" id="run-snippet-audit-btn" class="console-btn console-btn-primary">Run Zero-Retention Audit</button>
-                  <span id="snippet-audit-meta" class="console-sub">Ready</span>
+                <div class="ide-header">
+                  <div class="ide-file-tab">
+                    <svg class="ide-file-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9.5 2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5L9.5 2z" />
+                      <polyline points="9.5 2 9.5 5.5 13 5.5" />
+                    </svg>
+                    <label class="sr-only" for="snippet-filename">Virtual File Path (determines client vs. server boundary)</label>
+                    <input id="snippet-filename" class="sandbox-input" type="text" value="app/pricing/PricingCalculator.tsx" aria-label="Virtual File Path (determines client vs. server boundary)" />
+                  </div>
+                  <span id="snippet-boundary-badge" class="boundary-pill boundary-pill--client">CLIENT BUNDLE</span>
+                </div>
+
+                <div class="ide-editor-well">
+                  <label class="sr-only" for="snippet-code">Next.js / React / API Code Snippet</label>
+                  <div id="snippet-line-numbers" class="ide-gutter" aria-hidden="true">1</div>
+                  <textarea id="snippet-code" class="sandbox-textarea" rows="13" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+                </div>
+
+                <div class="sandbox-actions ide-footer">
+                  <div class="ide-footer-left">
+                    <button type="button" id="run-snippet-audit-btn" class="console-btn console-btn-primary">Run Zero-Retention Audit</button>
+                    <span class="kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+                  </div>
+                  <span id="snippet-audit-meta" class="console-sub tabular-meta">Ready</span>
                 </div>
               </div>
+
               <div class="sandbox-output-col">
+                <div class="ide-header ide-header--inspector">
+                  <span class="ide-pane-title">Audit Inspector</span>
+                  <span id="snippet-inspector-pill" class="inspector-pill">Awaiting scan</span>
+                </div>
                 <div id="snippet-audit-output" class="sandbox-results-box">
-                  <p class="console-sub">Select a preset or paste any Next.js component, <code>next.config.ts</code>, or <code>route.ts</code> file and click <strong>Run Zero-Retention Audit</strong>.</p>
+                  <div class="workbench-empty-state">
+                    <div class="empty-state-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+                        <polyline points="9.5 12.2 11.3 14 15 10.2" />
+                      </svg>
+                    </div>
+                    <p class="console-sub">Select a preset or paste any Next.js component, <code>next.config.ts</code>, or <code>route.ts</code> file and click <strong>Run Zero-Retention Audit</strong>.</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -242,22 +332,56 @@
           <div class="posture-panel" id="panel-cli" role="tabpanel" hidden>
             <div class="cli-cards-grid">
               <div class="cli-doc-card">
-                <div class="cli-doc-head">
-                  <h3>1. Run Zero-Upload Local Audit</h3>
-                  <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html --sarif nocopy-posture.sarif --fail-on critical">Copy</button>
+                <div class="code-chrome-bar">
+                  <div class="chrome-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span class="chrome-title">terminal · bash</span>
+                  <button type="button" class="cli-copy-btn" data-copy-text="node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html --sarif nocopy-posture.sarif --fail-on critical">
+                    <svg class="copy-ico copy-ico--default" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+                    </svg>
+                    <svg class="copy-ico copy-ico--done" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    <span class="copy-label">Copy</span>
+                  </button>
                 </div>
-                <pre class="code-block">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected \
+                <div class="cli-doc-body">
+                  <div class="cli-doc-head">
+                    <h3>1. Run Zero-Upload Local Audit</h3>
+                  </div>
+                  <pre class="code-block" data-syntax="bash">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected \
   --html nocopy-audit.html \
   --sarif nocopy-posture.sarif \
   --fail-on critical</pre>
-                <p class="console-sub">Zero runtime npm dependencies. Produces terminal UI, executive HTML, SARIF 2.1.0 for GitHub Code Scanning, and PR Markdown.</p>
-              </div>
-              <div class="cli-doc-card">
-                <div class="cli-doc-head">
-                  <h3>2. Zero-Latency Next.js Build Hardening</h3>
-                  <button type="button" class="cli-copy-btn" data-copy-text="export default { productionBrowserSourceMaps: false, compiler: { reactRemoveProperties: { properties: ['^data-testid$', '^data-cy$', '^data-pendo-id$'] } } };">Copy</button>
+                  <p class="console-sub">Zero runtime npm dependencies. Produces terminal UI, executive HTML, SARIF 2.1.0 for GitHub Code Scanning, and PR Markdown.</p>
                 </div>
-                <pre class="code-block">// next.config.ts (0 ms runtime latency, 100% WCAG aria-* safe)
+              </div>
+
+              <div class="cli-doc-card">
+                <div class="code-chrome-bar">
+                  <div class="chrome-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span class="chrome-title">next.config.ts · TypeScript</span>
+                  <button type="button" class="cli-copy-btn" data-copy-text="export default { productionBrowserSourceMaps: false, compiler: { reactRemoveProperties: { properties: ['^data-testid$', '^data-cy$', '^data-pendo-id$'] } } };">
+                    <svg class="copy-ico copy-ico--default" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+                    </svg>
+                    <svg class="copy-ico copy-ico--done" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <div class="cli-doc-body">
+                  <div class="cli-doc-head">
+                    <h3>2. Zero-Latency Next.js Build Hardening</h3>
+                  </div>
+                  <pre class="code-block" data-syntax="ts">// next.config.ts (0 ms runtime latency, 100% WCAG aria-* safe)
 export default {
   productionBrowserSourceMaps: false,
   compiler: {
@@ -266,7 +390,8 @@ export default {
     },
   },
 };</pre>
-                <p class="console-sub">Eliminates production source maps and <code>alextnetto/res</code> QA selector maps at compile time without touching CDN caching or React hydration.</p>
+                  <p class="console-sub">Eliminates production source maps and <code>alextnetto/res</code> QA selector maps at compile time without touching CDN caching or React hydration.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -276,10 +401,15 @@ export default {
 
     <!-- Section 3: Automated REA / RES Repository -->
     <section id="about" class="showcase-section" aria-labelledby="section2-title">
-      <div class="container showcase-inner">
-        <h2 id="section2-title" class="section-heading">Automated REA / RES Threat Surface</h2>
+      <div class="container showcase-inner reveal">
+        <div class="section-header-block">
+          <span class="section-eyebrow">THREAT MODEL · STATIC + BEHAVIORAL RECON</span>
+          <h2 id="section2-title" class="section-heading">Automated REA / RES Threat Surface</h2>
+        </div>
         <div class="showcase-frame">
-          <img src="/assets/section-01.png" alt="Automated AI scrapers dissecting live dashboards and API JSON shapes" loading="lazy" />
+          <div class="showcase-mat">
+            <img src="/assets/section-01.png" alt="Automated AI scrapers dissecting live dashboards and API JSON shapes" loading="lazy" />
+          </div>
         </div>
         <p class="showcase-caption">
           Agentic toolkits pair static bundle extraction (<code>morluto/rea</code>) with live trial-account behavioral recon (<code>alextnetto/res</code>) to reconstruct schemas, paywalls, and workflows in minutes.
@@ -289,10 +419,15 @@ export default {
 
     <!-- Section 4: NoCopy Gateway & Hidden Spectator -->
     <section class="showcase-section" aria-labelledby="section3-title">
-      <div class="container showcase-inner">
-        <h2 id="section3-title" class="section-heading">NoCopy Runtime Shield &amp; Hidden Spectator</h2>
+      <div class="container showcase-inner reveal">
+        <div class="section-header-block">
+          <span class="section-eyebrow">DEFENSE ARCHITECTURE · CLOSED-LOOP DECEPTION</span>
+          <h2 id="section3-title" class="section-heading">NoCopy Runtime Shield &amp; Hidden Spectator</h2>
+        </div>
         <div class="showcase-frame">
-          <img src="/assets/section-02.png" alt="NoCopy Gateway routing traffic through GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses" loading="lazy" />
+          <div class="showcase-mat">
+            <img src="/assets/section-02.png" alt="NoCopy Gateway routing traffic through GhostDOM traps, key polymorphism, SDUI gating, and silent decoy responses" loading="lazy" />
+          </div>
         </div>
         <p class="showcase-caption">
           Build-time IP hardening pairs with runtime anti-recon: continuous pre-load guard, composite IP/account risk binding, server-side SDUI entitlements, and silent <code>200 OK</code> watermarked decoys.
@@ -306,8 +441,11 @@ export default {
 
     <!-- Section 5: Benchmark Comparison Matrix -->
     <section id="results" class="compare-section" aria-labelledby="compare-title">
-      <div class="container compare-inner">
-        <h2 id="compare-title" class="section-heading">How NoCopy Compares Across the Stack</h2>
+      <div class="container compare-inner reveal">
+        <div class="section-header-block">
+          <span class="section-eyebrow">ARCHITECTURE COMPARISON</span>
+          <h2 id="compare-title" class="section-heading">How NoCopy Compares Across the Stack</h2>
+        </div>
 
         <div class="compare-card">
           <table class="compare-table">
@@ -352,71 +490,170 @@ export default {
             </tbody>
           </table>
         </div>
+        <p class="mobile-scroll-hint" aria-hidden="true">Scroll horizontally to inspect full matrix →</p>
       </div>
     </section>
 
     <!-- Section 6: Live FastAPI Attack & Spectator Console -->
     <section id="tools" class="live-console-section" aria-labelledby="console-title">
       <div class="container">
-        <div class="console-shell">
+        <div class="console-shell reveal">
           <div class="console-header">
-            <div>
+            <div class="console-header-copy">
               <span class="section-eyebrow">RUNTIME ANTI-RECON · LIVE DEMO</span>
               <h2 id="console-title" class="console-title">Live FastAPI Attack &amp; Spectator Console</h2>
               <p class="console-sub">Run an in-process REA attack probe against Unprotected vs. NoCopy-Protected targets.</p>
             </div>
             <div class="console-controls">
-              <select id="probe-target" class="console-select" aria-label="Target mode">
-                <option value="fixture">Local Snipy Fixture</option>
-                <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
-              </select>
+              <div class="select-wrap">
+                <select id="probe-target" class="console-select" aria-label="Target mode">
+                  <option value="fixture">Local Snipy Fixture</option>
+                  <option value="live">Live Snipy (aws2-frontend.vercel.app)</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4.5 6.5 8 10 11.5 6.5" />
+                </svg>
+              </div>
               <button type="button" id="run-probe-btn" class="console-btn console-btn-primary">Run Attack Probe</button>
               <button type="button" id="reset-session-btn" class="console-btn">Clear Probe View</button>
             </div>
           </div>
 
-          <div class="console-output-box">
-            <div id="probe-idle">
-              <p class="console-sub">Click <strong>Run Attack Probe</strong> to test GhostDOM, Polymorphic API, and Hidden Spectator live.</p>
-            </div>
-            <div id="probe-loading" hidden>
-              <p class="console-sub">Evaluating GhostDOM traps, HMAC polymorphism, and Spectator risk score...</p>
-            </div>
-            <div id="probe-error" hidden>
-              <p id="probe-error-detail" class="console-sub">Probe failed.</p>
-            </div>
-            <div id="probe-results" hidden>
-              <div class="console-meta-bar">
-                <span>HTTP 200 OK — Before vs. After Probe Complete</span>
-                <span id="probe-meta">Ready</span>
+          <!-- Realistic Dark Browser Chrome Target Window -->
+          <div class="browser-window" id="runtime-browser-window" data-preview-mode="protected">
+            <div class="browser-chrome">
+              <div class="chrome-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
               </div>
-              <div class="probe-columns">
-                <div>
-                  <h3 class="probe-col-title probe-col-title--bad">Unprotected (Leaked)</h3>
-                  <div id="probe-unprotected-cards" class="probe-cards"></div>
+
+              <div class="browser-url-bar" aria-label="Target endpoint address">
+                <svg class="url-lock-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+                </svg>
+                <span id="browser-url-text" class="browser-url-text">https://snipy.local/protected/app</span>
+                <span class="url-http-pill">200 OK</span>
+              </div>
+
+              <div class="browser-chrome-right">
+                <div class="mode-switch" role="tablist" aria-label="Target preview mode">
+                  <button type="button" class="mode-switch-btn is-active" role="tab" aria-selected="true" data-preview-mode="protected">Protected</button>
+                  <button type="button" class="mode-switch-btn" role="tab" aria-selected="false" data-preview-mode="unprotected">Unprotected</button>
                 </div>
-                <div>
-                  <h3 class="probe-col-title probe-col-title--good">Protected by NoCopy</h3>
-                  <div id="probe-protected-cards" class="probe-cards"></div>
+                <span id="browser-status-pill" class="browser-status-pill browser-status-pill--protected">
+                  <span class="browser-status-dot" aria-hidden="true"></span>
+                  <span id="browser-status-text">Shield Active</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="browser-preview-strip" id="browser-preview-strip" aria-live="polite">
+              <span class="preview-chip preview-chip--good">GhostDOM: 0 testids</span>
+              <span class="preview-chip preview-chip--good">Pre-Load Guard: Armed</span>
+              <span class="preview-chip preview-chip--accent">Honeypot: /__trap/*</span>
+              <span class="preview-chip preview-chip--good">SDUI Paywall: Server-Gated</span>
+              <span class="preview-chip preview-chip--accent">Shadow Mode: Silent 200 OK</span>
+            </div>
+
+            <div class="console-output-box">
+              <div id="probe-idle" class="probe-state-box">
+                <div class="empty-state-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </div>
+                <p class="console-sub">Click <strong>Run Attack Probe</strong> to test GhostDOM, Polymorphic API, and Hidden Spectator live.</p>
+              </div>
+              <div id="probe-loading" class="probe-state-box" hidden>
+                <div class="scan-progress-track" aria-hidden="true">
+                  <div class="scan-progress-bar"></div>
+                </div>
+                <p class="console-sub">Evaluating GhostDOM traps, HMAC polymorphism, and Spectator risk score...</p>
+              </div>
+              <div id="probe-error" class="probe-state-box probe-state-box--error" hidden>
+                <p id="probe-error-detail" class="console-sub">Probe failed.</p>
+              </div>
+              <div id="probe-results" hidden>
+                <div class="console-meta-bar">
+                  <span class="meta-bar-status">
+                    <span class="meta-ok-dot" aria-hidden="true"></span>
+                    HTTP 200 OK — Before vs. After Probe Complete
+                  </span>
+                  <span id="probe-meta" class="tabular-meta">Ready</span>
+                </div>
+                <div class="probe-columns">
+                  <div class="probe-col" id="probe-col-unprotected">
+                    <div class="probe-col-head">
+                      <h3 class="probe-col-title probe-col-title--bad">Unprotected (Leaked)</h3>
+                      <span class="probe-focus-tag">Viewing</span>
+                    </div>
+                    <div id="probe-unprotected-cards" class="probe-cards"></div>
+                  </div>
+                  <div class="probe-col is-focused" id="probe-col-protected">
+                    <div class="probe-col-head">
+                      <h3 class="probe-col-title probe-col-title--good">Protected by NoCopy</h3>
+                      <span class="probe-focus-tag">Viewing</span>
+                    </div>
+                    <div id="probe-protected-cards" class="probe-cards"></div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="radar-table-wrap">
-            <table class="radar-table" aria-label="Live Spectator Radar">
-              <thead>
-                <tr>
-                  <th>Session &amp; Reason</th>
-                  <th>Tier</th>
-                  <th>Risk</th>
-                  <th>Watermark</th>
-                </tr>
-              </thead>
-              <tbody id="radar-table-body">
-                <tr><td colspan="4">Run an attack probe above to populate live Spectator Radar telemetry.</td></tr>
-              </tbody>
-            </table>
+          <!-- SOC Telemetry Dashboard -->
+          <div class="soc-dashboard" aria-label="Spectator SOC Telemetry">
+            <div class="soc-section-head">
+              <div class="soc-title-wrap">
+                <span class="soc-live-dot" aria-hidden="true"></span>
+                <span class="soc-title">SPECTATOR SOC TELEMETRY</span>
+              </div>
+              <span id="soc-last-sync" class="soc-sync-meta tabular-meta">Syncing radar...</span>
+            </div>
+
+            <div class="soc-kpi-grid">
+              <div class="soc-kpi-tile">
+                <span class="kpi-label">Observed Sessions</span>
+                <span id="soc-kpi-sessions" class="kpi-val kpi-val--white">0</span>
+              </div>
+              <div class="soc-kpi-tile">
+                <span class="kpi-label">Shadow Trapped</span>
+                <span id="soc-kpi-shadow" class="kpi-val kpi-val--red">0</span>
+              </div>
+              <div class="soc-kpi-tile">
+                <span class="kpi-label">Peak Risk Score</span>
+                <span id="soc-kpi-peak-risk" class="kpi-val kpi-val--accent">0/100</span>
+              </div>
+              <div class="soc-kpi-tile">
+                <span class="kpi-label">Watermarks Active</span>
+                <span id="soc-kpi-watermarks" class="kpi-val kpi-val--green">0</span>
+              </div>
+            </div>
+
+            <div class="soc-stream-card">
+              <div class="code-chrome-bar code-chrome-bar--compact">
+                <span class="chrome-title">spectator-telemetry.log · live event stream</span>
+                <span id="soc-log-count" class="count-pill">0 events</span>
+              </div>
+              <div id="soc-log-stream" class="soc-log-stream" role="log" aria-live="polite" aria-label="Spectator telemetry log stream"></div>
+            </div>
+
+            <div class="radar-table-wrap">
+              <table class="radar-table" aria-label="Live Spectator Radar">
+                <thead>
+                  <tr>
+                    <th>Session &amp; Reason</th>
+                    <th>Tier</th>
+                    <th>Risk</th>
+                    <th>Watermark</th>
+                  </tr>
+                </thead>
+                <tbody id="radar-table-body">
+                  <tr><td colspan="4" class="table-empty-cell">Run an attack probe above to populate live Spectator Radar telemetry.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -430,10 +667,10 @@ export default {
       <div class="footer-top">
         <div class="footer-brand-line">
           <span class="footer-brand-strong">Built by Team Antimatr</span>
-          <span>|</span>
+          <span class="footer-sep" aria-hidden="true">|</span>
           <span class="footer-brand-sub">NoCopy &bull; Developer-First IP Posture &amp; Anti-Recon Platform</span>
         </div>
-        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" aria-label="NoCopy GitHub">
+        <a href="https://github.com/Team-Antimatr/NoCopy" target="_blank" rel="noopener noreferrer" class="footer-github-link" aria-label="NoCopy GitHub">
           <img class="footer-github" src="/assets/github-logo.png" alt="GitHub" />
         </a>
       </div>
