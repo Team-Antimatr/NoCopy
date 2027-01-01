@@ -51,6 +51,24 @@ def test_universal_proxy_protects_arbitrary_registered_target(monkeypatch):
     monkeypatch.setattr(uproxy, "_fetch_upstream", fake_fetch)
 
     with TestClient(app) as client:
+        # Default registration stays in SPA-compatible mode (preserves JSON contracts out of the box)
+        compat_headers = {**BROWSER_HEADERS, "X-Shield-Session": "uproxy-compat-1"}
+        compat_reg = client.post(
+            "/api/targets/register",
+            headers=compat_headers,
+            json={
+                "frontend_url": "https://example-saas.vercel.app",
+                "backend_url": "https://api.example-saas.com",
+            },
+        )
+        assert compat_reg.status_code == 200
+        assert compat_reg.json()["polymorphic"] is False
+        compat_api = client.get("/proxy/target/api/v1/billing", headers=compat_headers)
+        assert compat_api.status_code == 200
+        assert "X-Shield-Poly" not in compat_api.headers
+        assert compat_api.json() == {"plan": "pro", "secret_quota": 500}
+
+        # Opt-in polymorphic mode scrambles keys & values without wire decode header
         headers = {**BROWSER_HEADERS, "X-Shield-Session": "uproxy-user-1"}
         reg = client.post(
             "/api/targets/register",
@@ -58,11 +76,13 @@ def test_universal_proxy_protects_arbitrary_registered_target(monkeypatch):
             json={
                 "frontend_url": "https://example-saas.vercel.app",
                 "backend_url": "https://api.example-saas.com",
+                "polymorphic": True,
             },
         )
         assert reg.status_code == 200
         assert reg.json()["frontend_url"] == "https://example-saas.vercel.app"
         assert reg.json()["scope"] == "session"
+        assert reg.json()["polymorphic"] is True
 
         html_resp = client.get("/proxy/target", headers=headers)
         assert html_resp.status_code == 200
