@@ -751,8 +751,21 @@ def test_live_benchapp_posture_audit_html_report_and_zero_retention_snippet():
         # 5. Upgraded landing page drops internal planning jargon, unpublished npx cmd, and global reset call
         home = client.get("/")
         assert home.status_code == 200
-        for forbidden in ("Hackmas 2026", "BEACHHEAD", "PILLAR 1", "PILLAR 3", "Barak's Theorem", "npx @nocopy/cli"):
+        for forbidden in (
+            "Hackmas 2026",
+            "BEACHHEAD",
+            "PILLAR 1",
+            "PILLAR 3",
+            "Barak's Theorem",
+            "npx @nocopy/cli",
+            "36/36",
+            "Live Shock Demo",
+        ):
             assert forbidden not in home.text, f"Found unwanted copy in homepage: {forbidden}"
+        assert "43/43 CI Passing" in home.text
+        assert "@nocopy/mcp" in home.text
+        assert "@nocopy/next" in home.text
+        assert "Run 1-Click Live Demo" in home.text
         assert "STATIC &amp; BUILD-TIME AUDIT" in home.text
         assert "RUNTIME ANTI-RECON" in home.text
         assert "node packages/cli/bin/nocopy.mjs scan" in home.text
