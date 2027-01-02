@@ -461,7 +461,7 @@ textarea {
 .hero-section {
   position: relative;
   border-bottom: 1px solid var(--border-subtle);
-  padding: var(--space-20) 0 var(--space-20);
+  padding: var(--space-10) 0 var(--space-12);
   overflow: hidden;
 }
 
@@ -471,7 +471,7 @@ textarea {
   top: -120px;
   transform: translateX(-50%);
   width: min(860px, 100vw);
-  height: 360px;
+  height: 340px;
   background: radial-gradient(ellipse at 50% 35%, rgba(123, 44, 191, 0.16) 0%, rgba(60, 9, 108, 0.08) 48%, transparent 74%);
   pointer-events: none;
   z-index: 0;
@@ -484,7 +484,7 @@ textarea {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .hero-eyebrow-pill {
@@ -516,7 +516,7 @@ textarea {
 .hero-title {
   margin: 0;
   max-width: 820px;
-  font-size: clamp(2.15rem, 4.7vw, 3.6rem);
+  font-size: clamp(2rem, 4vw, 3.15rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.035em;
@@ -548,19 +548,27 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-/* Hero Visual Before/After Shock Cards */
-.hero-shock-grid,
-.hero-layers-grid {
+/* Hero Visual Before/After Comparison & 3-Layer Stack Cards */
+.hero-shock-grid {
   width: 100%;
-  max-width: 920px;
+  max-width: 1020px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-3);
+  text-align: left;
+}
+
+.hero-layers-grid {
+  width: 100%;
+  max-width: 1020px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
   text-align: left;
 }
 
 .shock-card {
-  padding: var(--space-4) var(--space-5);
+  padding: 14px 16px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
@@ -585,7 +593,7 @@ textarea {
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .shock-tag {
@@ -626,9 +634,9 @@ textarea {
   padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 1.5;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.48;
   color: var(--text-muted);
 }
 
@@ -644,9 +652,9 @@ textarea {
   border-radius: 5px;
 }
 
-/* Pre-Release & Runtime Dual-Layer Cards */
+/* Pre-Release, Next.js Edge SDK & Runtime Stack Cards */
 .layer-pill-card {
-  padding: var(--space-4) var(--space-5);
+  padding: 14px 16px;
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);
@@ -660,10 +668,14 @@ textarea {
 
 .layer-badge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-accent-soft);
+}
+
+.layer-badge--sdk {
+  color: #86efac;
 }
 
 .layer-badge--runtime {
@@ -687,21 +699,21 @@ textarea {
 
 .layer-copy {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
 /* Real-World Proof Strip */
 .hero-proof-strip {
   width: 100%;
-  max-width: 920px;
+  max-width: 1020px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
@@ -754,7 +766,7 @@ textarea {
 
 /* Hero Terminal Component */
 .hero-terminal {
-  width: min(920px, 100%);
+  width: min(1020px, 100%);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background: var(--surface-1);
@@ -2742,6 +2754,12 @@ textarea {
 
   .nav-menu-toggle {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero-layers-grid {
+    grid-template-columns: 1fr;
   }
 }
 
