@@ -1,4 +1,4 @@
-name: NoCopy CI (Pytest + CLI)
+name: NoCopy CI (Pytest + CLI + MCP + Next)
 
 on:
   push:
@@ -28,5 +28,5 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Run @nocopy/cli test suite (6 tests)
-        run: node --test packages/cli/test/cli.test.mjs
+      - name: Run Node verification suites (13 tests: CLI + MCP + Next)
+        run: node --test packages/cli/test/cli.test.mjs packages/mcp/test/mcp.test.mjs packages/next/test/next.test.mjs
