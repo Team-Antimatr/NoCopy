@@ -87,10 +87,17 @@
           Stop AI Scrapers <span class="hero-title-accent">From Cloning</span> Your App
         </h1>
         <p class="hero-subtitle">
-          Audit static IP leaks locally in 60 seconds with the NoCopy CLI, strip recon surfaces at build time with zero runtime overhead, and silently trap live AI scrapers with watermarked decoys.
+          Audit static IP leaks locally in 60 seconds with the NoCopy CLI &amp; MCP server, harden Next.js Edge builds with zero runtime bloat, and silently trap live AI scrapers with watermarked decoys.
         </p>
 
-        <!-- Visual Before/After Shock (Above the Fold) -->
+        <div class="hero-actions">
+          <button type="button" id="hero-shock-demo-btn" class="btn-gradient">Run 1-Click Live Demo ↓</button>
+          <a href="#posture" class="btn-dark">Next.js Posture Audit</a>
+          <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="btn-dark">Executive HTML Report ↗</a>
+          <a href="/docs" class="btn-dark">OpenAPI Docs</a>
+        </div>
+
+        <!-- Visual Before/After Comparison -->
         <div class="hero-shock-grid" role="region" aria-label="Before and After NoCopy impact comparison">
           <div class="shock-card shock-card--before">
             <div class="shock-head">
@@ -116,24 +123,33 @@
           </div>
         </div>
 
-        <!-- Show Both Layers Together: Pre-Release CLI + Runtime Gateway -->
-        <div class="hero-layers-grid" role="region" aria-label="Pre-Release and Runtime defense layers">
+        <!-- Full Stack Coverage: CLI + MCP + Next.js Edge SDK + Runtime Gateway -->
+        <div class="hero-layers-grid" role="region" aria-label="Pre-Release, Next.js Edge SDK, and Runtime defense layers">
           <div class="layer-pill-card">
             <div class="layer-pill-head">
-              <span class="layer-badge">LAYER 1 · PRE-RELEASE (@nocopy/cli)</span>
-              <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="layer-link">Executive HTML Report ↗</a>
+              <span class="layer-badge">CLI &amp; IDE MCP (@nocopy/cli · @nocopy/mcp)</span>
+              <a href="https://github.com/Team-Antimatr/NoCopy/tree/main/packages/mcp" target="_blank" rel="noopener noreferrer" class="layer-link">MCP &amp; CLI ↗</a>
             </div>
             <p class="layer-copy">
-              Zero-dep <code>nocopy scan</code> (D1–D6) + <strong>SARIF 2.1.0</strong> GitHub Security alerts + CI/CD PR Markdown before code ever ships.
+              Zero-dep <code>nocopy scan</code> (D1–D6, <strong>SARIF 2.1.0</strong>, HTML) + stdio MCP server (<code>nocopy_audit_code</code>, <code>nocopy_suggest_split</code>) for Claude Code &amp; Cursor.
             </p>
           </div>
           <div class="layer-pill-card">
             <div class="layer-pill-head">
-              <span class="layer-badge layer-badge--runtime">LAYER 2 · RUNTIME (FASTAPI PROXY)</span>
-              <a href="https://nocopy-hkqt.onrender.com/health" target="_blank" rel="noopener noreferrer" class="layer-link">Live Render · 5m Ping ↗</a>
+              <span class="layer-badge layer-badge--sdk">NEXT.JS EDGE SDK (@nocopy/next)</span>
+              <a href="https://github.com/Team-Antimatr/NoCopy/tree/main/packages/next" target="_blank" rel="noopener noreferrer" class="layer-link">Next.js SDK ↗</a>
             </div>
             <p class="layer-copy">
-              Live Render gateway (<code>nocopy-hkqt.onrender.com</code>) + <code>NoCopyShieldMiddleware</code> + <code>keep-alive.yml</code> 5-min ping bot &amp; 36/36 CI.
+              Web Crypto Edge-native (0 <code>node:*</code> imports): <code>withNoCopy</code> build wrapper, fail-open <code>/32</code> Edge shield (<code>applyInternalHeaders</code>), and 24–32 bit Trap-Street canaries.
+            </p>
+          </div>
+          <div class="layer-pill-card">
+            <div class="layer-pill-head">
+              <span class="layer-badge layer-badge--runtime">RUNTIME GATEWAY (FASTAPI SHIELD)</span>
+              <a href="https://nocopy-hkqt.onrender.com/health" target="_blank" rel="noopener noreferrer" class="layer-link">Live Render ↗</a>
+            </div>
+            <p class="layer-copy">
+              Live Render gateway (<code>nocopy-hkqt.onrender.com</code>) + <code>NoCopyShieldMiddleware</code> + <code>keep-alive.yml</code> 5-min ping &amp; 43/43 CI.
             </p>
           </div>
         </div>
@@ -144,7 +160,7 @@
           <span class="proof-chip"><strong>Snipy</strong> (Vercel + Render) · Secrets stripped &amp; decoyed</span>
           <span class="proof-chip"><strong>NovaGen Survey</strong> (Render) · GhostDOM trapped (<code class="tabular-meta">100</code>)</span>
           <span class="proof-chip"><strong>Devfolio</strong> (Next.js) · <code>data-testid</code> <span class="tabular-meta">1→0</span> + <code>wm_*</code></span>
-          <a href="https://github.com/Team-Antimatr/NoCopy/actions" target="_blank" rel="noopener noreferrer" class="proof-chip proof-chip--ci"><strong class="tabular-meta">36/36 CI Passing</strong> (30 pytest + 6 CLI) ↗</a>
+          <a href="https://github.com/Team-Antimatr/NoCopy/actions" target="_blank" rel="noopener noreferrer" class="proof-chip proof-chip--ci"><strong class="tabular-meta">43/43 CI Passing</strong> (30 pytest + 13 Node) ↗</a>
         </div>
 
         <div class="hero-cli-bar hero-terminal" role="region" aria-label="CLI quickstart command">
@@ -169,13 +185,6 @@
             <code id="hero-cli-cmd" data-syntax="bash">node packages/cli/bin/nocopy.mjs scan ./benchapp/unprotected --html nocopy-audit.html</code>
           </div>
         </div>
-
-        <div class="hero-actions">
-          <button type="button" id="hero-shock-demo-btn" class="btn-gradient">Watch 1-Click Live Shock Demo ↓</button>
-          <a href="#posture" class="btn-dark">Next.js Posture Audit</a>
-          <a href="/api/audit/benchapp/report.html?mode=compare" target="_blank" rel="noopener noreferrer" class="btn-dark">Executive HTML Report ↗</a>
-          <a href="/docs" class="btn-dark">OpenAPI Docs</a>
-        </div>
       </div>
     </section>
 
@@ -199,7 +208,7 @@
             <div class="posture-tabs" role="tablist" aria-label="Posture audit views">
               <button type="button" class="posture-tab is-active" role="tab" aria-selected="true" aria-controls="panel-benchapp" data-tab="benchapp">BenchApp Before vs. After</button>
               <button type="button" class="posture-tab" role="tab" aria-selected="false" aria-controls="panel-sandbox" data-tab="sandbox">Live In-Memory Code Audit</button>
-              <button type="button" class="posture-tab" role="tab" aria-selected="false" aria-controls="panel-cli" data-tab="cli">CLI &amp; CI Integration</button>
+              <button type="button" class="posture-tab" role="tab" aria-selected="false" aria-controls="panel-cli" data-tab="cli">CLI, MCP &amp; Next.js SDK</button>
             </div>
           </div>
 
@@ -391,6 +400,73 @@ export default {
   },
 };</pre>
                   <p class="console-sub">Eliminates production source maps and <code>alextnetto/res</code> QA selector maps at compile time without touching CDN caching or React hydration.</p>
+                </div>
+              </div>
+
+              <div class="cli-doc-card">
+                <div class="code-chrome-bar">
+                  <div class="chrome-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span class="chrome-title">middleware.ts · @nocopy/next</span>
+                  <button type="button" class="cli-copy-btn" data-copy-text="import { NextResponse } from 'next/server'; import { applyInternalHeaders, createNoCopyEdgeShield } from '@nocopy/next';">
+                    <svg class="copy-ico copy-ico--default" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+                    </svg>
+                    <svg class="copy-ico copy-ico--done" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <div class="cli-doc-body">
+                  <div class="cli-doc-head">
+                    <h3>3. Edge Anti-Recon &amp; Trap-Street SDK</h3>
+                  </div>
+                  <pre class="code-block" data-syntax="ts">import { NextResponse } from "next/server";
+import { applyInternalHeaders, createNoCopyEdgeShield } from "@nocopy/next";
+
+const shield = createNoCopyEdgeShield({ tenantId: "acme", secret: process.env.NOCOPY_SECRET! });
+
+export async function middleware(req: Request) {
+  const decision = await shield.evaluate(req);
+  return NextResponse.next({ request: { headers: applyInternalHeaders(req, decision) } });
+}</pre>
+                  <p class="console-sub">Web Crypto Edge-native (0 <code>node:*</code> imports). Strips spoofed inbound <code>x-nocopy-*</code> headers and keeps canary flags strictly server-side.</p>
+                </div>
+              </div>
+
+              <div class="cli-doc-card">
+                <div class="code-chrome-bar">
+                  <div class="chrome-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <span class="chrome-title">.mcp.json · @nocopy/mcp</span>
+                  <button type="button" class="cli-copy-btn" data-copy-text='{"mcpServers":{"nocopy":{"command":"node","args":["packages/mcp/bin/nocopy-mcp.mjs"]}}}'>
+                    <svg class="copy-ico copy-ico--default" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+                    </svg>
+                    <svg class="copy-ico copy-ico--done" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <div class="cli-doc-body">
+                  <div class="cli-doc-head">
+                    <h3>4. Coding-Agent MCP Server</h3>
+                  </div>
+                  <pre class="code-block" data-syntax="json">{
+  "mcpServers": {
+    "nocopy": {
+      "command": "node",
+      "args": ["packages/mcp/bin/nocopy-mcp.mjs"]
+    }
+  }
+}</pre>
+                  <p class="console-sub">Runs 100% locally in Claude Code, Cursor, Codex &amp; Antigravity — flags client paywalls and generates <code>"use server"</code> split refactors while coding.</p>
                 </div>
               </div>
             </div>
